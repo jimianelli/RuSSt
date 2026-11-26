@@ -14,3 +14,4 @@ cp inst/extdata/ss3-tenyear/*.ss .local/ss3/TenYear/
 rm -f .local/ss3/TenYear/Report.sso
 (cd .local/ss3/TenYear && ../ss3 -nohess -stopph 0 > run.log 2>&1)
 R_LIBS="$PWD/.local/library${R_LIBS:+:$R_LIBS}" Rscript scripts/compare-ss3-tenyear.R "$@"
+R_LIBS="$PWD/.local/library${R_LIBS:+:$R_LIBS}" Rscript scripts/compare-ss3-likelihood.R "$@"

@@ -1,0 +1,8 @@
+"metric","year","age","value"
+"age_observed",2000,2,0.6
+"age_observed",2000,3,0.4
+"age_predicted",2000,2,0.0951626
+"age_predicted",2000,3,0.904837
+"age_terms",2000,2,110.481
+"age_terms",2000,3,-32.6516
+"age_total",2000,NA,77.8289

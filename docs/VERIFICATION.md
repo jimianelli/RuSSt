@@ -55,3 +55,17 @@ remains a manual step. No Codex internal state was edited.
 
 Next milestone: ten-year fixed-parameter replay and additional selectivity/
 timing cases as specified in ROADMAP.md, before optimizer generalization.
+
+## Ten-year and likelihood follow-up — 2026-11-26
+
+- Ten-year checkpoint `6fdd793`: 2500 executable values pass individual print
+  bounds, with independent R and year/age/unit/F mismatch controls.
+- Final native checks: 4 Rust tests and 125 installed-R expectations pass;
+  no failures, warnings or skips. Original synthetic fit is unchanged.
+- Limited likelihood replay: 22 catch/index terms and three totals pass; narrow
+  positive-bin age fixture's processed bins and offset likelihood pass.
+  See SS3-LIKELIHOOD.md for actual values and explicit unsupported cases.
+- Source package builds. `R CMD check --no-manual`: 0 errors, 1 existing
+  Rust-standard-library termination-symbol warning, 0 notes. Examples/tests pass.
+- All execution/downloads remain local to this folder. No global software,
+  remote setup, publishing or app registration changes.

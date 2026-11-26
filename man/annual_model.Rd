@@ -4,18 +4,23 @@
 \alias{annual_model}
 \title{Run the native Rust annual model}
 \usage{
-annual_model(log_parameters, data)
+annual_model(log_parameters, data, likelihood = c("lognormal", "ss3"))
 }
 \arguments{
 \item{log_parameters}{Log recruitment and log index catchability, in that order.}
 
 \item{data}{List from [synthetic_example()]; see Details for fields.}
+
+\item{likelihood}{Ordinary `lognormal` (default) or limited `ss3` conventions:
+softened positive retained catch and lognormal index with log-SD term.
+Catch multipliers and likelihood lambdas are fixed at one.}
 }
 \value{
 A list of numbers at age (including the next year), catch numbers at
   age, catch biomass, index, spawning biomass, likelihood components and total.
   Also returns `end_numbers` (survivors before ageing and recruitment),
-  `fishing_mortality` and `total_mortality`, as year-by-age matrices.
+  `fishing_mortality` and `total_mortality`, as year-by-age matrices, and
+  per-year `catch_nll` and `index_nll` vectors.
 }
 \description{
 Run the native Rust annual model
@@ -28,6 +33,7 @@ Ages are 0 through A-1, with the last age a plus group. Initial
   Optional `index_epsilon` (default zero) adds biomass before multiplying by q;
   use 1e-6 for SS3's lognormal index convention. Recruitment is constant.
   The index measures selected biomass. The objective
-  is a lognormal negative log likelihood with fixed SD and constants omitted.
+  defaults to lognormal negative log likelihood with fixed SD and constants
+  omitted. Explicit `likelihood="ss3"` changes only likelihood conventions.
   Data must be complete; positive catch observations require positive catches.
 }

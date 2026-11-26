@@ -1,0 +1,15 @@
+CC0 reference fixture derived from committed ss3-tenyear inputs.
+Official SS3 v3.30.26 source commit 25bab0242fe1ac044db2bd7eb08f7f3613016ad9.
+Command: ss3 -nohess -stopph 0; all scientific parameters fixed.
+One year-2000 fishery marginal age observation, bins 2 and 3 (tails accumulated),
+one sex, observed proportions (.6,.4), input and adjusted N=100, lambda=1.
+Age error means age+.5, SD=.001 (effectively identity for integer age bins).
+No added bin constant, no tail threshold/compression, no sample-size multiplier.
+SS3 warnings about zero addtocomp are deliberate for strictly positive bins.
+Model dynamics and units follow ss3-tenyear and ss3-fished fixtures.
+Actual processed predictions are (.0951626,.904837), printed; age NLL77.8289.
+reference.csv contains reported observed/expected bins, per-bin contributions,
+and the reported age likelihood. Raw excerpts preserve the executable evidence.
+This is NOT the (.6,.4) vs (.5,.5) analytic hand check and does not establish
+parity for general age binning, age error, stabilization or weighting pipelines.
+See source docs/SS3-LIKELIHOOD.md and scripts/ss3-age.sh.

@@ -1,4 +1,4 @@
-//! Independent annual model; no upstream SS3 source has been translated yet.
+//! Annual model and explicit, limited SS3 likelihood conventions.
 use std::slice;
 
 pub struct Input<'a> {
@@ -71,20 +71,64 @@ pub fn simulate(x: &Input<'_>) -> Result<Output, &'static str> {
     Ok(o)
 }
 
-// Lognormal likelihood, observation SD in log space; all parameter-independent
-// constants omitted. Observations target the median, with no bias correction.
+// Conventions are explicit; synthetic defaults remain ordinary lognormal.
+pub fn observation_term(obs: f64, pred: f64, sd: f64, mode: i32) -> Result<f64, &'static str> {
+    if !obs.is_finite() || obs <= 0.0 || !pred.is_finite() || pred <= 0.0
+        || !sd.is_finite() || sd <= 0.0 { return Err("invalid observation"); }
+    let residual = match mode {
+        0 | 2 => obs.ln() - pred.ln(),
+        1 => (1.1*obs).ln() - (pred + 0.1*obs).ln(),
+        _ => return Err("invalid convention"),
+    };
+    let value = 0.5 * (residual/sd).powi(2) + if mode == 2 { sd.ln() } else { 0.0 };
+    if !value.is_finite() { return Err("objective overflow"); }
+    Ok(value)
+}
+
+pub struct Objective { pub components: [f64;2], pub catch: Vec<f64>, pub index: Vec<f64> }
+pub fn objective_terms(o: &Output, catch: &[f64], index: &[f64], sd: [f64;2], ss3: bool) -> Result<Objective, &'static str> {
+    if catch.len() != o.catch.len() || index.len() != o.index.len() { return Err("invalid dimensions"); }
+    let c = catch.iter().zip(&o.catch).map(|(v,p)| observation_term(*v,*p,sd[0],if ss3 {1} else {0})).collect::<Result<Vec<_>,_>>()?;
+    let i = index.iter().zip(&o.index).map(|(v,p)| observation_term(*v,*p,sd[1],if ss3 {2} else {0})).collect::<Result<Vec<_>,_>>()?;
+    let components = [c.iter().sum::<f64>(), i.iter().sum::<f64>()];
+    if components.iter().any(|v| !v.is_finite()) { return Err("objective overflow"); }
+    Ok(Objective { components, catch:c, index:i })
+}
+#[cfg(test)]
 pub fn objective(o: &Output, catch: &[f64], index: &[f64], sd: [f64;2]) -> Result<[f64;2], &'static str> {
-    if catch.len() != o.catch.len() || index.len() != o.index.len()
-        || sd.iter().any(|v| !v.is_finite() || *v <= 0.0) { return Err("invalid likelihood dimensions or SD"); }
-    let mut out = [0.0;2];
-    for (k, (obs, pred)) in [(catch, &o.catch), (index, &o.index)].iter().enumerate() {
-        for (v,p) in obs.iter().zip(pred.iter()) {
-            if !v.is_finite() || *v <= 0.0 || *p <= 0.0 { return Err("nonpositive likelihood value"); }
-            out[k] += 0.5 * ((v.ln()-p.ln())/sd[k]).powi(2);
-        }
+    Ok(objective_terms(o,catch,index,sd,false)?.components)
+}
+
+/// Positive, already-transformed composition bins; saturated-data offset included.
+pub fn multinomial(obs: &[f64], pred: &[f64], n: f64) -> Result<f64, &'static str> {
+    if obs.len()<2 || obs.len()!=pred.len() || !n.is_finite() || n<=0.0
+        || obs.iter().chain(pred).any(|v| !v.is_finite() || *v<=0.0)
+        || (obs.iter().sum::<f64>()-1.0).abs()>1e-8 || (pred.iter().sum::<f64>()-1.0).abs()>1e-8 {
+        return Err("invalid positive composition");
     }
-    if out.iter().any(|v| !v.is_finite()) { return Err("objective overflow"); }
-    Ok(out)
+    let value = n * obs.iter().zip(pred).map(|(v,p)| v*(v.ln()-p.ln())).sum::<f64>();
+    if !value.is_finite() { return Err("objective overflow"); }
+    Ok(value)
+}
+
+/// # Safety
+/// All vectors have n elements; out has n elements (one for multinomial).
+/// R validates lengths and values; panic cannot cross the ABI.
+#[no_mangle]
+pub unsafe extern "C" fn russt_nll(n: *const i32, obs: *const f64, pred: *const f64,
+    sd_or_n: *const f64, mode: *const i32, out: *mut f64, status: *mut i32) {
+    *status=1;
+    if *n<=0 {return;}
+    let n=*n as usize;
+    let result=std::panic::catch_unwind(|| {
+        let obs=slice::from_raw_parts(obs,n); let pred=slice::from_raw_parts(pred,n);
+        if *mode==3 { *out=multinomial(obs,pred,*sd_or_n)?; }
+        else {
+            for k in 0..n { *out.add(k)=observation_term(obs[k],pred[k],*sd_or_n.add(k),*mode)?; }
+        }
+        Ok::<(), &str>(())
+    });
+    *status=match result {Ok(Ok(()))=>0, Ok(Err(_))=>1, Err(_)=>2};
 }
 
 /// # Safety
@@ -97,12 +141,12 @@ pub unsafe extern "C" fn russt_run(
     years: *const i32, ages: *const i32, m: *const f64, r: *const f64,
     q: *const f64, timing: *const f64, index_epsilon: *const f64, f: *const f64, w: *const f64,
     mat: *const f64, sel: *const f64, obs_c: *const f64, obs_i: *const f64,
-    sd: *const f64, numbers: *mut f64, ca: *mut f64, catch: *mut f64,
+    sd: *const f64, likelihood_mode: *const i32, numbers: *mut f64, ca: *mut f64, catch: *mut f64,
     index: *mut f64, spawning: *mut f64, nll: *mut f64, end_numbers: *mut f64, fishing: *mut f64, total: *mut f64,
-    status: *mut i32,
+    catch_nll: *mut f64, index_nll: *mut f64, status: *mut i32,
 ) {
     *status = 1;
-    if *years <= 0 || *ages < 2 { return; }
+    if *years <= 0 || *ages < 2 || ![0,1].contains(&*likelihood_mode) { return; }
     let y = *years as usize;
     let a = *ages as usize;
     let result = std::panic::catch_unwind(|| {
@@ -110,7 +154,7 @@ pub unsafe extern "C" fn russt_run(
             f: slice::from_raw_parts(f,y), weight: slice::from_raw_parts(w,a),
             maturity: slice::from_raw_parts(mat,a), selectivity: slice::from_raw_parts(sel,a) };
         let o = simulate(&x)?;
-        let likelihood = objective(&o, slice::from_raw_parts(obs_c,y), slice::from_raw_parts(obs_i,y), [*sd,*sd.add(1)])?;
+        let likelihood = objective_terms(&o, slice::from_raw_parts(obs_c,y), slice::from_raw_parts(obs_i,y), [*sd,*sd.add(1)],*likelihood_mode==1)?;
         slice::from_raw_parts_mut(numbers,(y+1)*a).copy_from_slice(&o.numbers);
         slice::from_raw_parts_mut(ca,y*a).copy_from_slice(&o.catch_age);
         slice::from_raw_parts_mut(catch,y).copy_from_slice(&o.catch);
@@ -119,7 +163,9 @@ pub unsafe extern "C" fn russt_run(
         slice::from_raw_parts_mut(end_numbers,y*a).copy_from_slice(&o.end_numbers);
         slice::from_raw_parts_mut(fishing,y*a).copy_from_slice(&o.fishing_mortality);
         slice::from_raw_parts_mut(total,y*a).copy_from_slice(&o.total_mortality);
-        slice::from_raw_parts_mut(nll,2).copy_from_slice(&likelihood);
+        slice::from_raw_parts_mut(nll,2).copy_from_slice(&likelihood.components);
+        slice::from_raw_parts_mut(catch_nll,y).copy_from_slice(&likelihood.catch);
+        slice::from_raw_parts_mut(index_nll,y).copy_from_slice(&likelihood.index);
         Ok::<(), &str>(())
     });
     *status = match result { Ok(Ok(())) => 0, Ok(Err(_)) => 1, Err(_) => 2 };
@@ -148,6 +194,12 @@ mod tests {
         let expected = (o.numbers[0]+o.numbers[1])*(-0.5_f64).exp();
         assert!((o.numbers[3]-expected).abs()<1e-12);
         assert_eq!(objective(&o,&o.catch,&o.index,[0.1,0.2]).unwrap(),[0.0,0.0]);
+    }
+    #[test]
+    fn likelihood_hand_checks() {
+        assert!((observation_term(100.0,80.0,0.2,1).unwrap()-0.5033591002157931).abs()<1e-13);
+        assert!((multinomial(&[0.6,0.4],&[0.5,0.5],100.0).unwrap()-2.0135513550688864).abs()<1e-12);
+        assert!(multinomial(&[0.0,1.0],&[0.5,0.5],100.0).is_err());
     }
     #[test]
     fn invalid_inputs() {

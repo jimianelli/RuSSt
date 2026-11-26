@@ -1,11 +1,15 @@
 #' Run the native Rust annual model
 #'
 #' @param log_parameters Log recruitment and log index catchability, in that order.
+#' @param likelihood Ordinary `lognormal` (default) or limited `ss3` conventions:
+#'   softened positive retained catch and lognormal index with log-SD term.
+#'   Catch multipliers and likelihood lambdas are fixed at one.
 #' @param data List from [synthetic_example()]; see Details for fields.
 #' @return A list of numbers at age (including the next year), catch numbers at
 #'   age, catch biomass, index, spawning biomass, likelihood components and total.
 #'   Also returns `end_numbers` (survivors before ageing and recruitment),
-#'   `fishing_mortality` and `total_mortality`, as year-by-age matrices.
+#'   `fishing_mortality` and `total_mortality`, as year-by-age matrices, and
+#'   per-year `catch_nll` and `index_nll` vectors.
 #' @details Ages are 0 through A-1, with the last age a plus group. Initial
 #'   numbers are unfished equilibrium. Required data fields are scalar `M`,
 #'   `timing` (survey and spawning fraction of year), vectors `F`, `weight`,
@@ -13,10 +17,16 @@
 #'   Optional `index_epsilon` (default zero) adds biomass before multiplying by q;
 #'   use 1e-6 for SS3's lognormal index convention. Recruitment is constant.
 #'   The index measures selected biomass. The objective
-#'   is a lognormal negative log likelihood with fixed SD and constants omitted.
+#'   defaults to lognormal negative log likelihood with fixed SD and constants
+#'   omitted. Explicit `likelihood="ss3"` changes only likelihood conventions.
 #'   Data must be complete; positive catch observations require positive catches.
 #' @export
-annual_model <- function(log_parameters, data) {
+annual_model <- function(
+  log_parameters,
+  data,
+  likelihood = c("lognormal", "ss3")
+) {
+  likelihood <- match.arg(likelihood)
   numeric_vector <- function(x, n, lower, upper = Inf, strict = FALSE) {
     is.numeric(x) &&
       is.null(dim(x)) &&
@@ -68,6 +78,7 @@ annual_model <- function(log_parameters, data) {
     as.double(data$catch_obs),
     as.double(data$index_obs),
     as.double(data$log_sd),
+    as.integer(likelihood == "ss3"),
     numbers = double((y + 1L) * a),
     catch_age = double(y * a),
     catch = double(y),
@@ -77,6 +88,8 @@ annual_model <- function(log_parameters, data) {
     end_numbers = double(y * a),
     fishing_mortality = double(y * a),
     total_mortality = double(y * a),
+    catch_nll = double(y),
+    index_nll = double(y),
     status = integer(1L)
   )
   if (out$status != 0L) {
@@ -91,6 +104,8 @@ annual_model <- function(log_parameters, data) {
     catch = out$catch,
     index = out$index,
     spawning = out$spawning,
+    catch_nll = out$catch_nll,
+    index_nll = out$index_nll,
     components = stats::setNames(out$nll, c("catch", "index")),
     objective = sum(out$nll)
   )

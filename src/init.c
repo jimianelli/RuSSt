@@ -4,13 +4,15 @@
 extern void russt_run(int *years, int *ages, double *m, double *r, double *q,
                       double *timing, double *index_epsilon, double *f,
                       double *weight, double *maturity, double *selectivity,
-                      double *catch_obs, double *index_obs, double *sd,
+                      double *catch_obs, double *index_obs, double *sd, int *likelihood_mode,
                       double *numbers, double *catch_age, double *catch,
                       double *index, double *spawning, double *nll,
                       double *end_numbers, double *fishing, double *total,
-                      int *status);
+                      double *catch_nll, double *index_nll, int *status);
+extern void russt_nll(int*, double*, double*, double*, int*, double*, int*);
 static const R_CMethodDef methods[] = {
-  {"russt_run", (DL_FUNC) &russt_run, 24, NULL},
+  {"russt_run", (DL_FUNC) &russt_run, 27, NULL},
+  {"russt_nll", (DL_FUNC) &russt_nll, 7, NULL},
   {NULL, NULL, 0, NULL}
 };
 void attribute_visible R_init_RuSSt(DllInfo *dll) {

@@ -1,0 +1,10 @@
+#V3.30.26.00;_safe;_compile_date:_Oct 29 2026;_Stock_Synthesis_by_Richard_Methot_(NOAA)_using_ADMB_13.2
+
+FIT_AGE_COMPS report:28
+Fleet Fleet_Name Area Yr Seas Subseas Month Time Sexes Part Ageerr Lbin_lo Lbin_hi SuprPer Use Nsamp_in Nsamp_adj Nsamp_DM effN Like  All_obs_mean All_exp_mean All_delta All_exp_5% All_exp_95% All_DurWat
+1 FISHERY 1 2000 1 2 7 2000.5 1 0 1 10 94  _  _ 100 100 100  0.337859 77.8289  2.9 3.40484 -0.504837 2 3 2
+
+Composition_Database
+Yr Month Seas Subseas Time Fleet Area Repl. Sexes Kind Part Ageerr Sex Lbin_lo Lbin_hi Bin Obs Exp Pearson Nsamp_adj Nsamp_in effN Like Cum_obs Cum_exp SuprPer Used?
+2000 7  1 2 2000.5 1 1 1 1 AGE 0 1 1 10 94 2 0.6 0.0951626 17.2041 100 100 0.337859 110.481 0.6 0.0951626 _ _
+2000 7  1 2 2000.5 1 1 1 1 AGE 0 1 1 10 94 3 0.4 0.904837 -17.2041 100 100 0.337859 -32.6516 1 1 _ _

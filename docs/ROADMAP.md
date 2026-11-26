@@ -14,15 +14,17 @@
    See SS3-FISHED.md for exact conventions, matched units, source citations,
    checksums, discrepancies and negative controls. The lognormal index epsilon
    is explicit, not masked by report precision. No likelihood parity claim.
-4. NEXT: extend the fixed-parameter fixture to ten years with varying fixed F,
-   additional nontrivial age selectivity and boundary timing cases; verify all
-   years and true next-start populations. Separate survey/spawning times and
-   survey/fishery selectivity when fixture coverage requires them. Obtain a
-   higher-precision reference before claiming machine-precision agreement.
-5. Match likelihood conventions component by component: catch error and robust
-   offsets, lognormal bias, constants, q and compositions. Preserve the existing
-   difference report and intentional mismatch tests. Do not use optimization
-   to conceal a fixed-parameter discrepancy.
+4. DONE (ten years): changing fixed F, 2000:2009 with genuine 2010 next-start
+   population, 2500 comparisons at report precision. Controls detect year, age,
+   units and constant-F mistakes. Additional selectivity/boundary timing cases
+   and higher-precision output remain future work; shared timings/selectivity
+   have not been generalized.
+5. DONE (limited components): opt-in positive retained-catch softening and
+   lognormal index with SD term, 22 per-year terms plus three totals against
+   the executable; narrow positive-bin age likelihood with observed-data offset
+   checked separately. Defaults stay ordinary lognormal. See SS3-LIKELIHOOD.md.
+   NEXT: nontrivial age error, bin stabilization, adjusted N and nonunit weights
+   one fixture at a time, before generalizing composition preprocessing.
 6. Introduce differentiable Rust scalar abstraction, compare gradients to
    finite differences, then generalize estimation and uncertainty.
 7. Add stock-recruit, recruitment deviations, biology/growth and length/age
@@ -32,5 +34,5 @@
 Build/package follow-up: eliminate or isolate Rust std termination symbols
 before CRAN readiness, harden ABI failure handling/resource limits, test Linux
 and Windows, and separate simulation-only R usage from the positive complete-
-observation likelihood. No upstream implementation source port or general SS3
+observation likelihood. No general SS3
 file compatibility has been claimed; upstream inputs remain reference fixtures.

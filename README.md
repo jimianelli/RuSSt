@@ -12,6 +12,8 @@ R_LIBS="$PWD/.local/library" Rscript inst/examples/simple.R
 # Optional networked SS3 reference run (macOS arm64):
 ./scripts/ss3-reference.sh
 ./scripts/ss3-fished.sh
+./scripts/ss3-tenyear.sh
+./scripts/ss3-age.sh
 ```
 
 Or install to your usual R library with `R CMD INSTALL .`, then:
@@ -39,7 +41,12 @@ Synthetic reference tests cover dynamics and objective. Actual SS3 comparison
 now covers virgin equilibrium and one commensurate fixed-F fishing year:
 start/next-start numbers, F, Z, catch, biomass index and spawning biomass agree
 within SS3 report precision. See [fished-year evidence](docs/SS3-FISHED.md).
-Broader SS3 dynamics and likelihood parity remain future work.
+The ten-year changing-F replay also passes all 2,500 output comparisons.
+Opt-in `annual_model(..., likelihood="ss3")` matches limited positive-catch and
+lognormal-index terms; a separate positive-bin multinomial fixture also passes.
+See [ten-year evidence](docs/SS3-TENYEAR.md) and
+[likelihood scope and evidence](docs/SS3-LIKELIHOOD.md). Default R likelihoods
+remain ordinary lognormal; broader SS3/age-pipeline parity is future work.
 
 The dedicated repository is isolated from neighboring projects. Codex tools
 available in this session can list existing projects but provide no supported

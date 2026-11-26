@@ -4,3 +4,7 @@ reference:
   - annual_model
   - fit_annual
   - synthetic_example
+- title: Explicit likelihood kernels
+  contents:
+  - observation_nll
+  - multinomial_nll

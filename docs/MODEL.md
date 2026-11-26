@@ -42,7 +42,16 @@ then identifies q. Estimating R, q and an unknown catch scaling simultaneously
 would break this property. The perturbed-data test uses the independent
 closed-form log-linear optimum and positive Hessian as checks.
 
+Optional `likelihood="ss3"` selects softened positive retained-catch loss and
+lognormal index terms including log SD, with multipliers/lambdas fixed at one.
+The default above is unchanged. Per-year `catch_nll` and `index_nll` accompany
+totals. Standalone `observation_nll` and `multinomial_nll` call native Rust
+kernels; the latter accepts only preprocessed, positive normalized bins and
+adjusted N. See SS3-LIKELIHOOD.md for source conventions and exact evidence.
+A narrow age-bin fixture adapter does not constitute a general age observation
+model; the default annual objective still contains only catch and index.
+
 Not implemented: SS3 parsers, lengths/growth, multiple sexes/areas/seasons,
 stock-recruit feedback, time-varying recruitment, catch-conditioned F,
-compositions, priors, automatic differentiation, random effects, uncertainty,
+general composition observation pipelines, priors, automatic differentiation, random effects, uncertainty,
 reference points or forecasts. This prototype is not ready for assessments.

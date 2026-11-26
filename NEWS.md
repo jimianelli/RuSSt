@@ -1,5 +1,9 @@
 # RuSSt 0.0.1
 
+* `annual_model()` offers opt-in limited SS3 positive-catch/index conventions and per-observation likelihood terms; its default remains ordinary lognormal.
+* `multinomial_nll()` and `observation_nll()` expose explicit native Rust likelihood kernels with narrow executable reference checks.
+* Ten changing-F years match pinned SS3 dynamics at report precision, with year, age and unit mismatch controls.
+
 * `annual_model()` now supports an explicit index biomass epsilon and exposes end-of-year survivors before ageing, fishing mortality and total mortality at age, with fixed-F SS3 reference checks.
 * `annual_model()` calls the native Rust core for annual population dynamics and a catch/index objective.
 * `fit_annual()` fits recruitment scale and catchability using the Rust objective.
