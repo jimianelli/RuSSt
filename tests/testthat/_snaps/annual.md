@@ -37,4 +37,3 @@
     Condition
       Error in `fit_annual()`:
       ! Invalid starting values.
-
