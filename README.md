@@ -14,6 +14,8 @@ R_LIBS="$PWD/.local/library" Rscript inst/examples/simple.R
 ./scripts/ss3-fished.sh
 ./scripts/ss3-tenyear.sh
 ./scripts/ss3-age.sh
+./scripts/ss3-age-pipeline.sh
+R_LIBS="$PWD/.local/library" Rscript scripts/check-gradient.R
 ```
 
 Or install to your usual R library with `R CMD INSTALL .`, then:
@@ -46,7 +48,12 @@ Opt-in `annual_model(..., likelihood="ss3")` matches limited positive-catch and
 lognormal-index terms; a separate positive-bin multinomial fixture also passes.
 See [ten-year evidence](docs/SS3-TENYEAR.md) and
 [likelihood scope and evidence](docs/SS3-LIKELIHOOD.md). Default R likelihoods
-remain ordinary lognormal; broader SS3/age-pipeline parity is future work.
+remain ordinary lognormal. `age_composition()` now covers a bounded supplied-
+matrix/bin/addtocomp/N/lambda path checked against six further SS3 fixtures;
+see [age transformation evidence](docs/SS3-AGE-PIPELINE.md).
+`annual_gradient()` has independent-R/centered-difference checks for fixed-
+biology log-R/log-q only; see [gradient scope](docs/GRADIENT.md).
+Broader SS3 composition and executable gradient parity remain future work.
 
 The dedicated repository is isolated from neighboring projects. Codex tools
 available in this session can list existing projects but provide no supported

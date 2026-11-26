@@ -1,5 +1,7 @@
 # RuSSt 0.0.1
 
+* `annual_gradient()` supplies an analytic native log-R/log-q derivative for the fixed-biology catch/index objective; the optimizer defaults are unchanged.
+
 * `age_composition()` adds a bounded native matrix/bin/stabilization/N/lambda pipeline verified against six pinned SS3 fixtures.
 
 * `annual_model()` offers opt-in limited SS3 positive-catch/index conventions and per-observation likelihood terms; its default remains ordinary lognormal.

@@ -69,3 +69,16 @@ timing cases as specified in ROADMAP.md, before optimizer generalization.
   Rust-standard-library termination-symbol warning, 0 notes. Examples/tests pass.
 - All execution/downloads remain local to this folder. No global software,
   remote setup, publishing or app registration changes.
+
+## Age transformations and bounded gradient — 2026-11-26
+
+- Age checkpoint `f114284`: six SHA256-pinned executable fixtures, 1080 values
+  pass individual print bounds; independent R and transformation controls pass.
+  The original transformed-vector kernel/default annual behavior remain intact.
+- Final installed-R suite: 251 expectations pass, 0 failures/warnings/skips;
+  4 Rust tests pass. Native gradient matches independent R and centered
+  differences; this is not an executable SS3 gradient parity check.
+- Source-package build and `R CMD check --no-manual` complete: 0 errors,
+  1 existing Rust-standard-library termination-symbol warning, 0 notes;
+  examples/tests pass. Log: `.local/age-gradient-package-check.log`.
+- No remote or system software changes.

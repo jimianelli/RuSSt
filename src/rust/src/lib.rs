@@ -186,6 +186,37 @@ pub unsafe extern "C" fn russt_age_comp(na:*const i32, nr:*const i32, nb:*const 
 }
 
 /// # Safety
+/// All observation vectors contain n elements, sd has two, output has two.
+/// Predictions are produced by the validated annual-model entry point.
+#[no_mangle]
+pub unsafe extern "C" fn russt_gradient(n:*const i32, catch:*const f64, index:*const f64,
+    obs_c:*const f64, obs_i:*const f64, sd:*const f64, q_epsilon:*const f64,
+    ss3:*const i32, gradient:*mut f64, status:*mut i32) {
+    *status=1;
+    if *n<1 || ![0,1].contains(&*ss3) {return;}
+    let result=std::panic::catch_unwind(|| {
+        let mut g=[0.0;2];
+        if !(*q_epsilon).is_finite() || *q_epsilon<0.0 {return Err("invalid gradient epsilon");}
+        for k in 0..*n as usize {
+            let (c,i,o_c,o_i)=(*catch.add(k),*index.add(k),*obs_c.add(k),*obs_i.add(k));
+            observation_term(o_c,c,*sd,if *ss3==1 {1} else {0})?;
+            observation_term(o_i,i,*sd.add(1),if *ss3==1 {2} else {0})?;
+            let (residual, elasticity)=if *ss3==1 {
+                ((1.1*o_c).ln()-(c+0.1*o_c).ln(), c/(c+0.1*o_c))
+            } else {(o_c.ln()-c.ln(),1.0)};
+            let c_score=-(residual / *sd) / *sd * elasticity;
+            let i_score=-((o_i.ln()-i.ln()) / *sd.add(1)) / *sd.add(1);
+            g[0]+=c_score+i_score*(1.0-*q_epsilon/i);
+            g[1]+=i_score;
+        }
+        if g.iter().any(|v|!v.is_finite()) {return Err("gradient overflow");}
+        slice::from_raw_parts_mut(gradient,2).copy_from_slice(&g);
+        Ok::<(), &str>(())
+    });
+    *status=match result {Ok(Ok(()))=>0,Ok(Err(_))=>1,Err(_)=>2};
+}
+
+/// # Safety
 /// Called only via the registered R wrapper. All pointers must be non-null,
 /// non-overlapping and hold the declared number of elements. Dimensions and
 /// input lengths are checked by R before entering the ABI. Status 1 = model

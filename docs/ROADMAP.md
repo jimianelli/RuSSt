@@ -23,10 +23,16 @@
    lognormal index with SD term, 22 per-year terms plus three totals against
    the executable; narrow positive-bin age likelihood with observed-data offset
    checked separately. Defaults stay ordinary lognormal. See SS3-LIKELIHOOD.md.
-   NEXT: nontrivial age error, bin stabilization, adjusted N and nonunit weights
-   one fixture at a time, before generalizing composition preprocessing.
-6. Introduce differentiable Rust scalar abstraction, compare gradients to
-   finite differences, then generalize estimation and uncertainty.
+   DONE (bounded age pipeline): supplied age-error matrix, explicit bins,
+   addtocomp, adjusted N/floor and positive lambda verified in six isolated
+   fixtures, 1080 report values. See SS3-AGE-PIPELINE.md. Zero observed bins,
+   automatic tail compression, multiple sexes and general age-error estimation
+   still need separate fixtures before generalization.
+6. DONE (narrow analytic check): annual_gradient() differentiates only the two
+   existing log-R/log-q parameters, with fixed biology and F. Independent R and
+   centered differences pass for both objective modes and nonzero epsilon.
+   This is not executable SS3 gradient parity or a differentiable scalar/AD
+   system; those remain future work before broader estimation/uncertainty.
 7. Add stock-recruit, recruitment deviations, biology/growth and length/age
    compositions one at a time using pinned SS3 feature fixtures. Then add
    multi-fleet/season/sex, reference points and forecasting.

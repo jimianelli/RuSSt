@@ -14,7 +14,8 @@
 #' @param min_n Nonnegative sample-size floor applied after multiplication.
 #' @param lambda Positive likelihood weight; applied after the unweighted NLL.
 #' @return Processed observed/predicted proportions, unweighted per-bin terms,
-#'   effective_n, nll and weighted_nll, all computed by Rust.
+#'   effective_n, nll, weighted_nll and the binned_error matrix, all computed
+#'   by Rust.
 #' @details Supports one sex, fixed matrix and explicit bin boundaries. Does not
 #'   support zero observed bins, automatic tail compression, sex combination,
 #'   length conditioning, super-periods or alternative composition errors.

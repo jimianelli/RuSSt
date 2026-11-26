@@ -42,7 +42,8 @@ predicted bins before renormalization; default zero.}
 }
 \value{
 Processed observed/predicted proportions, unweighted per-bin terms,
-  effective_n, nll and weighted_nll, all computed by Rust.
+  effective_n, nll, weighted_nll and the binned_error matrix, all computed
+  by Rust.
 }
 \description{
 Transform and score a bounded single-sex age composition in Rust

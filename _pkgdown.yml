@@ -2,6 +2,7 @@ reference:
 - title: Annual model prototype
   contents:
   - annual_model
+  - annual_gradient
   - fit_annual
   - synthetic_example
 - title: Explicit likelihood kernels

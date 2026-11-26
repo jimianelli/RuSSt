@@ -48,10 +48,18 @@ The default above is unchanged. Per-year `catch_nll` and `index_nll` accompany
 totals. Standalone `observation_nll` and `multinomial_nll` call native Rust
 kernels; the latter accepts only preprocessed, positive normalized bins and
 adjusted N. See SS3-LIKELIHOOD.md for source conventions and exact evidence.
-A narrow age-bin fixture adapter does not constitute a general age observation
-model; the default annual objective still contains only catch and index.
+The separate `age_composition()` entry point now applies a supplied error
+matrix, explicit bin accumulation, proportion constants, adjusted N/floor and
+positive lambda in Rust. Its scope is documented in SS3-AGE-PIPELINE.md;
+zero observed bins and automatic tail compression remain unsupported. This
+bounded pipeline does not constitute a general age observation model; the default annual objective still contains only catch and index.
 
 Not implemented: SS3 parsers, lengths/growth, multiple sexes/areas/seasons,
 stock-recruit feedback, time-varying recruitment, catch-conditioned F,
 general composition observation pipelines, priors, automatic differentiation, random effects, uncertainty,
 reference points or forecasts. This prototype is not ready for assessments.
+
+`annual_gradient()` provides analytic log-R/log-q derivatives of the annual
+catch/index objective for fixed biology/F. It does not include age likelihoods,
+scientific parameter derivatives or executable SS3 gradient validation. It
+leaves the existing optimizer unchanged; see GRADIENT.md.
