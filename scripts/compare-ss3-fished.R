@@ -8,22 +8,9 @@ stopifnot(any(grepl(
 )))
 lines <- readLines(file.path(run, "Report.sso"), warn = FALSE)
 stopifnot(grepl("#V3.30.26.00;", lines[1], fixed = TRUE))
+source("scripts/ss3-report.R")
 section <- function(marker, header_start) {
-  pos <- which(lines == marker)
-  stopifnot(length(pos) == 1L)
-  rest <- lines[seq.int(pos + 1L, length(lines))]
-  header <- which(startsWith(rest, header_start))[1]
-  stopifnot(!is.na(header))
-  rest <- rest[seq.int(header, length(rest))]
-  end <- which(!nzchar(trimws(rest)))[1]
-  stopifnot(!is.na(end), end > 2L)
-  utils::read.table(
-    text = paste(rest[seq_len(end - 1L)], collapse = "\n"),
-    header = TRUE,
-    check.names = FALSE,
-    comment.char = "",
-    stringsAsFactors = FALSE
-  )
+  ss3_section(lines, marker, header_start)
 }
 n <- section("NUMBERS_AT_AGE report:35", "Area Bio_Pattern Sex")
 f <- section("F_AT_AGE report:39", "Area Fleet Sex")

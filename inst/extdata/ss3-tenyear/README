@@ -1,0 +1,10 @@
+CC0 reference fixture derived from committed ss3-fished inputs; see its README
+and docs/SS3-TENYEAR.md in the source repository. SS3 v3.30.26 executable,
+source commit 25bab0242fe1ac044db2bd7eb08f7f3613016ad9; fixed parameters.
+Run: ss3 -nohess -stopph 0. Compare years 2000:2009; 2010 is an additional
+actual year supplying the next-start N after year 2009 (not a forecast).
+Annual F history: .05 .15 .30 .12 .45 .08 .25 .35 .18 .40 .11.
+One sex, ages 0:40, plus group, M=.1, R=exp(7), q=exp(-1), biomass epsilon1e-6,
+step age selection>=2, empirical weight .2+.1*age, fecundity=w*I(age>=3),
+survey/spawn t=.5. Numbers in thousands fish, weights kg, biomass tonnes.
+reference.csv contains 2500 actual SS3 output values; no R model recomputation.
