@@ -4,12 +4,14 @@
 \alias{fit_annual}
 \title{Fit recruitment and catchability through the Rust objective}
 \usage{
-fit_annual(data, start = c(500, 0.8))
+fit_annual(data, start = c(500, 0.8), likelihood = c("lognormal", "ss3"))
 }
 \arguments{
 \item{data}{Annual model data.}
 
 \item{start}{Positive recruitment and catchability starting values.}
+
+\item{likelihood}{Annual likelihood convention; default ordinary lognormal.}
 }
 \value{
 An `optim` result plus natural-scale `estimates` and model `prediction`.

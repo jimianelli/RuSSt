@@ -15,6 +15,8 @@ R_LIBS="$PWD/.local/library" Rscript inst/examples/simple.R
 ./scripts/ss3-tenyear.sh
 ./scripts/ss3-age.sh
 ./scripts/ss3-age-pipeline.sh
+./scripts/ss3-bh.sh
+./scripts/ss3-bh-fit.sh
 R_LIBS="$PWD/.local/library" Rscript scripts/check-gradient.R
 ```
 
@@ -53,7 +55,11 @@ matrix/bin/addtocomp/N/lambda path checked against six further SS3 fixtures;
 see [age transformation evidence](docs/SS3-AGE-PIPELINE.md).
 `annual_gradient()` has independent-R/centered-difference checks for fixed-
 biology log-R/log-q only; see [gradient scope](docs/GRADIENT.md).
-Broader SS3 composition and executable gradient parity remain future work.
+A bounded deterministic Beverton-Holt option now has a depleted multi-year
+SS3 replay and a shared two-parameter synthetic fit; see [SR evidence and stable
+stopping point](docs/SS3-BH.md). Constant recruitment stays the default, and the
+old analytic gradient explicitly rejects BH. Broader SS3 composition and
+executable gradient parity remain future work.
 
 The dedicated repository is isolated from neighboring projects. Codex tools
 available in this session can list existing projects but provide no supported

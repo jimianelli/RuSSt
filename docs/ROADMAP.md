@@ -33,9 +33,14 @@
    centered differences pass for both objective modes and nonzero epsilon.
    This is not executable SS3 gradient parity or a differentiable scalar/AD
    system; those remain future work before broader estimation/uncertainty.
-7. Add stock-recruit, recruitment deviations, biology/growth and length/age
-   compositions one at a time using pinned SS3 feature fixtures. Then add
-   multi-fleet/season/sex, reference points and forecasting.
+7. DONE (bounded SR): deterministic Beverton-Holt, timed unfished reference,
+   explicit spawning-year versus settlement-year cohorts and SS3 .1 offset;
+   2524 fixed-parameter comparisons plus one identifiable shared log-R0/log-q
+   synthetic recovery fit pass. Constant default is unchanged and analytic
+   gradient rejects unsupported BH. See SS3-BH.md for the stable stopping point.
+   NEXT: BH sensitivities/gradient, noisy shared fit, recruitment deviations and
+   bias adjustment as separate fixtures. Then biology/growth, additional length/
+   age observations, multi-fleet/season/sex, reference points and forecasting.
 
 Build/package follow-up: eliminate or isolate Rust std termination symbols
 before CRAN readiness, harden ABI failure handling/resource limits, test Linux

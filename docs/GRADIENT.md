@@ -51,3 +51,6 @@ Age-composition objectives, R-dependent biology or F, stock-recruit feedback,
 random effects, lambda derivatives and additional fitted parameters are outside
 this derivative contract. Do not reuse its proportionality assumptions when
 adding those features; add a new derivative path and verification first.
+
+The new Beverton-Holt option is explicitly rejected by annual_gradient(); its
+shared fit uses finite differences, not this constant-recruitment derivative.

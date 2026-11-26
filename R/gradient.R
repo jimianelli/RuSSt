@@ -7,7 +7,8 @@
 #' @details This differentiates only the catch/index annual objective with
 #'   respect to its two existing fitted parameters. It is an explicit analytic
 #'   derivative, not automatic differentiation or executable SS3 gradient parity.
-#'   It does not include age likelihoods, biology derivatives or uncertainty.
+#'   It requires constant recruitment and rejects Beverton-Holt. It does not
+#'   include age likelihoods, biology derivatives or uncertainty.
 #'   The existing optimizer continues to use its original finite differences.
 #' @export
 annual_gradient <- function(
@@ -15,6 +16,14 @@ annual_gradient <- function(
   data,
   likelihood = c("lognormal", "ss3")
 ) {
+  if (
+    !is.null(data$recruitment_model) &&
+      !identical(data$recruitment_model, "constant")
+  ) {
+    stop(
+      "annual_gradient() supports constant recruitment only; Beverton-Holt derivatives are not implemented."
+    )
+  }
   likelihood <- match.arg(likelihood)
   prediction <- annual_model(log_parameters, data, likelihood = likelihood)
   epsilon <- if (is.null(data$index_epsilon)) 0 else data$index_epsilon

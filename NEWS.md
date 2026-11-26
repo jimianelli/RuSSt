@@ -1,5 +1,8 @@
 # RuSSt 0.0.1
 
+* `annual_model()` adds opt-in deterministic Beverton-Holt recruitment with timed unfished reference, explicit cohort lag and optional SS3 spawning offset; constant recruitment remains the default.
+* `annual_gradient()` rejects Beverton-Holt; `fit_annual()` can select the existing SS3 likelihood convention using finite differences.
+
 * `annual_gradient()` supplies an analytic native log-R/log-q derivative for the fixed-biology catch/index objective; the optimizer defaults are unchanged.
 
 * `age_composition()` adds a bounded native matrix/bin/stabilization/N/lambda pipeline verified against six pinned SS3 fixtures.

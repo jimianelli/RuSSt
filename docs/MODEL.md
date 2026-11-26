@@ -4,7 +4,9 @@ Units: numbers of fish, individual weight in any consistent mass unit, annual
 instantaneous mortality. Ages 0,...,A-1, last age a plus group (A >= 2).
 One stock, one fleet, one index; a single sex/aggregate population. Biology,
 selectivity s[a], M > 0 and nonnegative annual apical F[y] are fixed.
-Recruitment R > 0 is constant and q > 0 is index catchability.
+Recruitment R > 0 is constant by default and q > 0 is index catchability.
+Optional deterministic Beverton-Holt uses unfished R0, fixed steepness, timed
+B0 and one-year January settlement lag; see SS3-BH.md for its bounded contract.
 
 Initialization: N[0,a] = R exp(-M a), with oldest divided by 1-exp(-M).
 Annual Z[y,a] = M + F[y] s[a]. Baranov catch numbers are
@@ -55,11 +57,11 @@ zero observed bins and automatic tail compression remain unsupported. This
 bounded pipeline does not constitute a general age observation model; the default annual objective still contains only catch and index.
 
 Not implemented: SS3 parsers, lengths/growth, multiple sexes/areas/seasons,
-stock-recruit feedback, time-varying recruitment, catch-conditioned F,
+other SR feedback/timing, stochastic recruitment deviations, catch-conditioned F,
 general composition observation pipelines, priors, automatic differentiation, random effects, uncertainty,
 reference points or forecasts. This prototype is not ready for assessments.
 
 `annual_gradient()` provides analytic log-R/log-q derivatives of the annual
-catch/index objective for fixed biology/F. It does not include age likelihoods,
+catch/index objective for fixed biology/F. It rejects Beverton-Holt. It does not include age likelihoods,
 scientific parameter derivatives or executable SS3 gradient validation. It
 leaves the existing optimizer unchanged; see GRADIENT.md.

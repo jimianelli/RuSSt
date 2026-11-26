@@ -1,0 +1,5 @@
+# Number of parameters = 2 Objective function value = -17.7038170367751  Maximum gradient component = 5.88206783329790e-08
+# SRparm[1]:
+7.00000000005
+# Q_parm[1]:
+-1.00000000005

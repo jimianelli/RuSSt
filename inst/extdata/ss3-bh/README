@@ -1,0 +1,10 @@
+CC0 deterministic BH fixture derived from the committed ss3-tenyear lineage.
+Pinned official SS3 v3.30.26 source 25bab0242fe1ac044db2bd7eb08f7f3613016ad9.
+Command: ss3 -nohess -stopph 0. All scientific parameters fixed.
+SR function3, initial-steepness flag1, h=.65, logR0=7, logq=-1, no recdevs/bias.
+Unfished timed B0, midyear spawning, following-January age0 entry; S+0.1 offset.
+TIME_SERIES Recruit_0 is realized entry; SPAWN_RECRUIT pred_recr is generated
+by current spawning for next January. Do not align those rows in the same year.
+2524 extracted values and raw excerpts are actual executable evidence; scope,
+units, formula, wrong-lag/scaling controls and reproduction are documented in
+source docs/SS3-BH.md. No general SR or derivative parity claim.

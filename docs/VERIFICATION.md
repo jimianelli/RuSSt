@@ -82,3 +82,22 @@ timing cases as specified in ROADMAP.md, before optimizer generalization.
   1 existing Rust-standard-library termination-symbol warning, 0 notes;
   examples/tests pass. Log: `.local/age-gradient-package-check.log`.
 - No remote or system software changes.
+
+## Deterministic stock–recruitment milestone — 2026-11-26
+
+- Optional native Beverton–Holt, with timed unfished B0 and explicit one-year
+  January settlement lag. Constant recruitment/default examples remain intact.
+- `scripts/ss3-bh.sh`: 2524 fixed-parameter SS3 values pass individual print
+  bounds while spawning depletion materially reduces recruitment. Independent
+  alpha/beta R reference and wrong lag/reference-scale controls pass.
+- `scripts/ss3-bh-fit.sh`: shared log-R0/log-q synthetic recovery, only those
+  two scientific parameters active. Both recover (7,-1); 22 fitted predictions
+  agree at report precision, objectives differ by 2.38e-13. No uncertainty or
+  executable gradient parity claim. Existing analytic gradient rejects BH.
+- Final Rust suite: 5 tests pass. Final installed/source-package R suite: 282
+  expectations pass, including the new cohort, scaling, compatibility and fit
+  controls. Full evidence and stable stopping point are in SS3-BH.md.
+- Final source-package check: 0 errors, 1 existing linked Rust-runtime
+  termination-symbol warning, 0 notes. Examples and 282 R expectations pass
+  without test warnings. Log: `.local/bh-package-check-final.log`.
+- No global tools, remote setup, pushes, publishing or unrelated repo edits.

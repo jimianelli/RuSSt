@@ -1,0 +1,8 @@
+CC0 two-parameter synthetic BH recovery fixture. Same lineage/version as ss3-bh.
+Observed catch/index generated at native logR0=7, logq=-1 and written at 17 digits
+only after fixed-parameter SS3 agreement. Start logR0=6.5, logq=-.5. SS3 estimates
+only those two shared parameters; h=.65 and all other scientific inputs fixed.
+Command: ss3 -nohess. Compare parameters/objective and 22 fitted predictions.
+This is perfect-data recovery, not real-data validation or uncertainty/gradient
+parity. The R fit uses finite differences; annual_gradient explicitly rejects BH.
+See source docs/SS3-BH.md, scripts/ss3-bh-fit.sh and preserved reference files.

@@ -2,18 +2,18 @@
 #include <R_ext/Rdynload.h>
 #include <R_ext/Visibility.h>
 extern void russt_run(int *years, int *ages, double *m, double *r, double *q,
-                      double *timing, double *index_epsilon, double *f,
+                      double *timing, double *index_epsilon, double *sr_config, double *f,
                       double *weight, double *maturity, double *selectivity,
                       double *catch_obs, double *index_obs, double *sd, int *likelihood_mode,
                       double *numbers, double *catch_age, double *catch,
                       double *index, double *spawning, double *nll,
                       double *end_numbers, double *fishing, double *total,
-                      double *catch_nll, double *index_nll, int *status);
+                      double *catch_nll, double *index_nll, double *recruitment, double *produced, double *unfished_spawning, int *status);
 extern void russt_nll(int*, double*, double*, double*, int*, double*, int*);
 extern void russt_age_comp(int*,int*,int*,double*,double*,int*,double*,double*,double*,double*,double*,double*,double*,int*);
 extern void russt_gradient(int*,double*,double*,double*,double*,double*,double*,int*,double*,int*);
 static const R_CMethodDef methods[] = {
-  {"russt_run", (DL_FUNC) &russt_run, 27, NULL},
+  {"russt_run", (DL_FUNC) &russt_run, 31, NULL},
   {"russt_nll", (DL_FUNC) &russt_nll, 7, NULL},
   {"russt_age_comp", (DL_FUNC) &russt_age_comp, 14, NULL},
   {"russt_gradient", (DL_FUNC) &russt_gradient, 10, NULL},

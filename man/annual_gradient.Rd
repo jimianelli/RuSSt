@@ -24,6 +24,7 @@ Analytic gradient for the fixed-biology annual objective
 This differentiates only the catch/index annual objective with
   respect to its two existing fitted parameters. It is an explicit analytic
   derivative, not automatic differentiation or executable SS3 gradient parity.
-  It does not include age likelihoods, biology derivatives or uncertainty.
+  It requires constant recruitment and rejects Beverton-Holt. It does not
+  include age likelihoods, biology derivatives or uncertainty.
   The existing optimizer continues to use its original finite differences.
 }
