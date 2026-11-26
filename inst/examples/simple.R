@@ -1,0 +1,6 @@
+library(RuSSt)
+x <- synthetic_example()
+fit <- fit_annual(x$data)
+print(rbind(truth = x$truth, estimated = fit$estimates))
+print(c(convergence = fit$convergence, objective = fit$value))
+stopifnot(fit$convergence == 0, max(abs(fit$estimates / x$truth - 1)) < 1e-6)

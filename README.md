@@ -1,0 +1,44 @@
+# RuSSt
+
+A native Rust computational core with an R-facing package, working toward a
+port of Stock Synthesis 3 from ADMB. Version 0.0.1 is a small verified vertical
+slice, not an SS3 replacement.
+
+From this folder, with R and a Rust toolchain available:
+
+```sh
+./scripts/check.sh
+R_LIBS="$PWD/.local/library" Rscript inst/examples/simple.R
+# Optional networked SS3 reference run (macOS arm64):
+./scripts/ss3-reference.sh
+```
+
+Or install to your usual R library with `R CMD INSTALL .`, then:
+
+```r
+library(RuSSt)
+x <- synthetic_example()
+fit <- fit_annual(x$data)
+fit$estimates
+annual_model(log(x$truth), x$data)$objective
+```
+
+The core models annual ages with an explicit plus group, Baranov catch, fixed
+biology and fishing history, and one biomass index. It fits recruitment scale
+and catchability. The deterministic example recovers R = 1000 and q = 0.4.
+The model and objective execute in Rust, linked into R; there is no R fallback.
+Rust has no external crate dependencies and builds offline. `configure` finds
+Cargo on PATH or in a standard installed stable rustup toolchain; explicit
+CARGO/RUSTC paths override discovery. Builds are currently tested on macOS
+arm64 only. Source releases must include src/rust/Cargo.lock.
+
+See [model contract](docs/MODEL.md), [upstream/license](docs/UPSTREAM.md),
+[parity roadmap](docs/ROADMAP.md), and [verification](docs/VERIFICATION.md).
+Synthetic reference tests cover dynamics and objective. Actual SS3 comparison
+currently covers only virgin equilibrium numbers at age; annual fished SS3
+parity is future work.
+
+The dedicated repository is isolated from neighboring projects. Codex tools
+available in this session can list existing projects but provide no supported
+new-project registration action. This folder is ready to add through the app's
+normal project UI; no app internals were modified.

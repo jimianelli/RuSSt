@@ -1,0 +1,13 @@
+[package]
+name = "russt-core"
+version = "0.0.1"
+edition = "2021"
+rust-version = "1.70"
+license = "CC0-1.0"
+
+[lib]
+name = "russt_core"
+crate-type = ["staticlib", "rlib"]
+
+[profile.release]
+panic = "unwind"

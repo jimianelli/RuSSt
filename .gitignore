@@ -1,0 +1,13 @@
+.local/
+*.o
+*.so
+*.a
+*.dll
+*.dylib
+src/Makevars
+src/rust/target/
+*.tar.gz
+*.Rcheck/
+.Rhistory
+.RData
+.DS_Store

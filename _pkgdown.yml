@@ -1,0 +1,6 @@
+reference:
+- title: Annual model prototype
+  contents:
+  - annual_model
+  - fit_annual
+  - synthetic_example

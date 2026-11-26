@@ -1,0 +1,14 @@
+Package: RuSSt
+Title: Native Rust Building Blocks for Stock Synthesis
+Version: 0.0.1
+Authors@R: person("Jim", "Ianelli", role = c("aut", "cre"), email = "jim.ianelli@noaa.gov")
+Description: An experimental annual age-structured stock model implemented in
+    Rust and called directly from R. Provides a deterministic synthetic fixture,
+    Baranov catch, an explicit plus group, and a lognormal objective. This is a
+    first verification slice toward Stock Synthesis parity, not an SS3 replacement.
+License: CC0
+Encoding: UTF-8
+SystemRequirements: Cargo, Rust (>= 1.70), C compiler; macOS or Linux
+Suggests: testthat (>= 3.0.0)
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.0.0

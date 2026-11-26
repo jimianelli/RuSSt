@@ -1,0 +1,11 @@
+^\.git$
+^\.gitignore$
+^\.local$
+^docs$
+^scripts$
+^AGENTS\.md$
+^README\.md$
+^_pkgdown\.yml$
+^src/rust/target$
+^.*\.Rcheck$
+^.*\.tar\.gz$

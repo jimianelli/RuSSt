@@ -1,0 +1,9 @@
+ss3-virgin.csv: female virgin beginning-of-year numbers at age, ages 0:40.
+SS3 v3.30.26 (25bab0242fe1ac044db2bd7eb08f7f3613016ad9), macOS arm64.
+Inputs: nmfs-ost/ss3-test-models commit
+236171c9bc084a4e380731ca446fc9220f5c8a46, models/Simple.
+Command: ss3 -nohess -stopph 0; control-file initial values.
+Source inputs and output: CC0; https://github.com/nmfs-ost/ss3-test-models
+Fixed M=0.1, log total R0=8.81206, female fraction=0.5.
+This checks initialization only, not annual SS3 dynamics or likelihood parity.
+Full provenance, checksums and reproduction script are in the source repository.
