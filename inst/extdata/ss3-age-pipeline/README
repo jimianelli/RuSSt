@@ -1,0 +1,9 @@
+CC0 reference fixtures derived from the committed ten-year SS3 fixture.
+Official SS3 v3.30.26: source 25bab0242fe1ac044db2bd7eb08f7f3613016ad9.
+Six cases: bins, error, add, n_scale, n_floor, lambda. One-sex year-2000 fishery
+age sample; data-bin lower bounds 1,3,6,10; observed (.1,.2,.4,.3), input N100.
+Each later fixture changes one transform/control, as documented in source
+repository docs/SS3-AGE-PIPELINE.md. Actual raw report excerpts and 180 extracted
+reference values are preserved per directory, with SHA256-pinned inputs.
+The age_error matrix is an explicit input to the new native Rust pipeline.
+No general tail compression, zero-bin, multi-sex or age-error estimation claim.

@@ -132,6 +132,60 @@ pub unsafe extern "C" fn russt_nll(n: *const i32, obs: *const f64, pred: *const 
 }
 
 /// # Safety
+/// Matrix is R column-major (reported age rows, true age columns); all input
+/// and output lengths are validated by the R entry point before calling.
+#[no_mangle]
+pub unsafe extern "C" fn russt_age_comp(na:*const i32, nr:*const i32, nb:*const i32,
+    counts:*const f64, error:*const f64, bins:*const i32, obs:*const f64,
+    settings:*const f64, key_out:*mut f64, obs_out:*mut f64, pred_out:*mut f64, terms:*mut f64,
+    totals:*mut f64, status:*mut i32) {
+    *status=1;
+    if *na<1 || *nr<2 || *nb<2 {return;}
+    let (a,r,b)=(*na as usize,*nr as usize,*nb as usize);
+    let result=std::panic::catch_unwind(|| {
+        let counts=slice::from_raw_parts(counts,a);
+        let error=slice::from_raw_parts(error,r*a);
+        let bins=slice::from_raw_parts(bins,b);
+        let obs=slice::from_raw_parts(obs,b);
+        let config=slice::from_raw_parts(settings,5);
+        let (add,n,mult,min_n,lambda)=(config[0],config[1],config[2],config[3],config[4]);
+        if config.iter().any(|v| !v.is_finite()) || add<0.0 || n<=0.0 || mult<=0.0 || min_n<0.0 || lambda<=0.0
+            || counts.iter().any(|v| !v.is_finite() || *v<0.0) || counts.iter().sum::<f64>()<=0.0
+            || obs.iter().any(|v| !v.is_finite() || *v<=0.0)
+            || bins.iter().any(|v| *v<0 || *v as usize>=r) || bins.windows(2).any(|w|w[1]<=w[0])
+            || error.iter().any(|v| !v.is_finite() || *v<0.0) {return Err("invalid age inputs");}
+        for column in error.chunks(r) {
+            if (column.iter().sum::<f64>()-1.0).abs()>1e-8 {return Err("matrix columns must sum to one");}
+        }
+        let mut key=vec![0.0;b*a];
+        for reported in 0..r {
+            let group=bins.iter().rposition(|v|*v as usize<=reported).unwrap_or(0);
+            for true_age in 0..a {key[group+b*true_age]+=error[reported+r*true_age];}
+        }
+        let mut pred=vec![0.0;b];
+        for group in 0..b {pred[group]=(0..a).map(|k|key[group+b*k]*counts[k]).sum::<f64>();}
+        slice::from_raw_parts_mut(key_out,b*a).copy_from_slice(&key);
+        let sum=pred.iter().sum::<f64>()+1e-15;
+        for value in &mut pred {*value=*value/sum+add;}
+        let sum=pred.iter().sum::<f64>()+1e-15;
+        for value in &mut pred {*value/=sum;}
+        let sum=obs.iter().sum::<f64>();
+        let mut observed=obs.iter().map(|v|v/sum+add).collect::<Vec<_>>();
+        let sum=observed.iter().sum::<f64>();
+        for value in &mut observed {*value/=sum;}
+        let effective=(n*mult).max(min_n);
+        let value=multinomial(&observed,&pred,effective)?;
+        if !(value*lambda).is_finite() {return Err("age objective overflow");}
+        slice::from_raw_parts_mut(obs_out,b).copy_from_slice(&observed);
+        slice::from_raw_parts_mut(pred_out,b).copy_from_slice(&pred);
+        for k in 0..b {*terms.add(k)=effective*observed[k]*(observed[k].ln()-pred[k].ln());}
+        *totals=effective; *totals.add(1)=value; *totals.add(2)=lambda*value;
+        Ok::<(), &str>(())
+    });
+    *status=match result {Ok(Ok(()))=>0,Ok(Err(_))=>1,Err(_)=>2};
+}
+
+/// # Safety
 /// Called only via the registered R wrapper. All pointers must be non-null,
 /// non-overlapping and hold the declared number of elements. Dimensions and
 /// input lengths are checked by R before entering the ABI. Status 1 = model

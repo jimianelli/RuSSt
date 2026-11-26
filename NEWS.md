@@ -1,5 +1,7 @@
 # RuSSt 0.0.1
 
+* `age_composition()` adds a bounded native matrix/bin/stabilization/N/lambda pipeline verified against six pinned SS3 fixtures.
+
 * `annual_model()` offers opt-in limited SS3 positive-catch/index conventions and per-observation likelihood terms; its default remains ordinary lognormal.
 * `multinomial_nll()` and `observation_nll()` expose explicit native Rust likelihood kernels with narrow executable reference checks.
 * Ten changing-F years match pinned SS3 dynamics at report precision, with year, age and unit mismatch controls.
