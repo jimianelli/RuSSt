@@ -1,5 +1,8 @@
 # RuSSt 0.0.1
 
+* `annual_model()` supports explicit Beverton-Holt log recruitment deviations, bias weights and fixed-sigma recruitment penalties, checked against a 100-year SS3 replay.
+* `fit_recruitment()` jointly fits R0, q and zero-sum annual deviations with native reverse sensitivities; `recruitment_gradient()` exposes the bounded derivative path. A 101-coordinate shared SS3 fit and larger-workload timings are reproducible.
+
 * A reproducible noisy Beverton-Holt fixture checks shared SS3 parameter estimates, predictions and residual components; an installed-package benchmark records evaluation and process timing scopes.
 
 * `annual_model()` adds opt-in deterministic Beverton-Holt recruitment with timed unfished reference, explicit cohort lag and optional SS3 spawning offset; constant recruitment remains the default.

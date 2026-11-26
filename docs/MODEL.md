@@ -57,7 +57,7 @@ zero observed bins and automatic tail compression remain unsupported. This
 bounded pipeline does not constitute a general age observation model; the default annual objective still contains only catch and index.
 
 Not implemented: SS3 parsers, lengths/growth, multiple sexes/areas/seasons,
-other SR feedback/timing, stochastic recruitment deviations, catch-conditioned F,
+other SR feedback/timing, integrated random recruitment effects, catch-conditioned F,
 general composition observation pipelines, priors, automatic differentiation, random effects, uncertainty,
 reference points or forecasts. This prototype is not ready for assessments.
 
@@ -65,3 +65,13 @@ reference points or forecasts. This prototype is not ready for assessments.
 catch/index objective for fixed biology/F. It rejects Beverton-Holt. It does not include age likelihoods,
 scientific parameter derivatives or executable SS3 gradient validation. It
 leaves the existing optimizer unchanged; see GRADIENT.md.
+
+Optional supplied `recruitment_deviations`, `recruitment_bias` and fixed positive
+`sigma_R` now extend the BH slice. Production is multiplied by
+exp(dev[y]-bias[y]*sigma_R^2/2) before January y+1 settlement. The recruitment
+penalty is sum(dev^2)/(2*sigma_R^2)+sum(bias)*log(sigma_R), lambda one and
+no autocorrelation. Initial equilibrium is unchanged. The simulation applies
+supplied deviations without centering; `fit_recruitment()` uses a zero-sum
+basis and native reverse derivatives for joint penalized fitting. See
+SS3-RECRUITMENT.md for exact supported inputs, source conventions, executable
+checks and estimation limits. This does not implement random-effect integration.

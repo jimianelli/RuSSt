@@ -23,6 +23,16 @@
 #'   to `constant`; optional `beverton_holt` uses fixed `steepness` (default .75,
 #'   >.2 and <=1), one-year January settlement lag and interior spawning time.
 #'   `spawning_epsilon` defaults to zero; the SS3 fixture explicitly uses .1.
+#'   Optional `recruitment_deviations` supplies one log deviation per spawning
+#'   year, with required positive `sigma_R`. `recruitment_bias` is a same-length
+#'   vector in [0,1] (default zero). These require Beverton-Holt and multiply
+#'   expected production by exp(deviation - bias * sigma_R^2 / 2), entering the
+#'   next January. No centering, AR1, early/forecast deviations or random effects
+#'   are applied. The recruitment penalty is sum(deviation^2 / (2*sigma_R^2))
+#'   + sum(bias)*log(sigma_R), with lambda one, regardless of observation mode.
+#'   `recruitment_expected` is pre-adjustment production; `recruitment_produced`
+#'   includes bias and deviations. `recruitment_nll` is the penalty (zero when
+#'   disabled). A recruitment component is added only when deviations are enabled.
 #'   Only unfished initial equilibrium and fixed biology are supported.
 #'   The index measures selected biomass. The objective
 #'   defaults to lognormal negative log likelihood with fixed SD and constants
@@ -99,6 +109,25 @@ annual_model <- function(
   ) {
     stop("Beverton-Holt requires interior spawning time and positive maturity.")
   }
+  recdev <- !is.null(data$recruitment_deviations)
+  deviations <- if (recdev) data$recruitment_deviations else rep(0, y)
+  bias <- if (is.null(data$recruitment_bias)) {
+    rep(0, y)
+  } else {
+    data$recruitment_bias
+  }
+  sigma <- if (recdev) data$sigma_R else 1
+  if (
+    (recdev && !bh) ||
+      (!recdev && !is.null(data$recruitment_bias)) ||
+      !numeric_vector(deviations, y, -Inf) ||
+      !numeric_vector(bias, y, 0, 1) ||
+      !numeric_vector(sigma, 1L, 0, strict = TRUE)
+  ) {
+    stop(
+      "Recruitment deviations require Beverton-Holt, one finite deviation and bias in [0,1] per spawning year, and positive sigma_R."
+    )
+  }
   p <- exp(log_parameters)
   if (any(!is.finite(p)) || any(p <= 0)) {
     stop("Parameter transform overflow.")
@@ -112,7 +141,14 @@ annual_model <- function(
     p[2],
     as.double(data$timing),
     as.double(index_epsilon),
-    as.double(c(as.integer(bh), steepness, spawning_epsilon)),
+    as.double(c(
+      as.integer(bh),
+      steepness,
+      spawning_epsilon,
+      as.integer(recdev),
+      sigma
+    )),
+    as.double(c(deviations, bias)),
     as.double(data$F),
     as.double(data$weight),
     as.double(data$maturity),
@@ -135,10 +171,16 @@ annual_model <- function(
     recruitment = double(y + 1L),
     recruitment_produced = double(y),
     unfished_spawning = double(1),
+    recruitment_expected = double(y),
+    recruitment_nll = double(1),
     status = integer(1L)
   )
   if (out$status != 0L) {
     stop("Rust model rejected inputs or numerical result.")
+  }
+  components <- stats::setNames(out$nll, c("catch", "index"))
+  if (recdev) {
+    components <- c(components, recruitment = out$recruitment_nll)
   }
   list(
     numbers = matrix(out$numbers, ncol = a, byrow = TRUE),
@@ -151,11 +193,13 @@ annual_model <- function(
     spawning = out$spawning,
     recruitment = out$recruitment,
     recruitment_produced = out$recruitment_produced,
+    recruitment_expected = out$recruitment_expected,
+    recruitment_nll = out$recruitment_nll,
     unfished_spawning = out$unfished_spawning,
     catch_nll = out$catch_nll,
     index_nll = out$index_nll,
-    components = stats::setNames(out$nll, c("catch", "index")),
-    objective = sum(out$nll)
+    components = components,
+    objective = sum(components)
   )
 }
 

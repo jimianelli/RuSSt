@@ -11,3 +11,4 @@ cargo test --manifest-path src/rust/Cargo.toml --offline --locked
 R CMD INSTALL --preclean --library=.local/library .
 NOT_CRAN=true R_LIBS="$PWD/.local/library${R_LIBS:+:$R_LIBS}" Rscript -e 'library(RuSSt); testthat::test_dir("tests/testthat", stop_on_failure=TRUE)'
 R_LIBS="$PWD/.local/library${R_LIBS:+:$R_LIBS}" Rscript inst/examples/simple.R
+R_LIBS="$PWD/.local/library${R_LIBS:+:$R_LIBS}" Rscript inst/examples/recruitment.R

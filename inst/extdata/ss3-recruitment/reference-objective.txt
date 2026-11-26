@@ -1,0 +1,1 @@
+# Number of parameters = 1 Objective function value = 2173.36066731668  Maximum gradient component = 3.13908321156435e-14

@@ -1,8 +1,8 @@
 # RuSSt
 
 A native Rust computational core with an R-facing package, working toward a
-port of Stock Synthesis 3 from ADMB. Version 0.0.1 is a small verified vertical
-slice, not an SS3 replacement.
+port of Stock Synthesis 3 from ADMB. Version 0.0.1 contains verified annual
+model components and a larger recruitment fit; it is not a full SS3 replacement.
 
 From this folder, with R and a Rust toolchain available:
 
@@ -17,6 +17,9 @@ R_LIBS="$PWD/.local/library" Rscript inst/examples/simple.R
 ./scripts/ss3-age-pipeline.sh
 ./scripts/ss3-bh.sh
 ./scripts/ss3-bh-fit.sh
+sh scripts/ss3-recruitment.sh
+sh scripts/ss3-recruitment-fit.sh
+sh scripts/benchmark-recruitment.sh
 R_LIBS="$PWD/.local/library" Rscript scripts/check-gradient.R
 ```
 
@@ -60,6 +63,14 @@ SS3 replay and a shared two-parameter synthetic fit; see [SR evidence and stable
 stopping point](docs/SS3-BH.md). Constant recruitment stays the default, and the
 old analytic gradient explicitly rejects BH. Broader SS3 composition and
 executable gradient parity remain future work.
+
+The larger [recruitment milestone](docs/SS3-RECRUITMENT.md) adds annual log
+deviations/bias, a native reverse derivative and `fit_recruitment()` for joint
+penalized estimation. Its 100-year/41-age replay passes 9,001 SS3 comparisons;
+a 101-coordinate fit has 505 shared-fit/common-point checks. Run the installed
+example with `source(system.file("examples", "recruitment.R", package="RuSSt"))`.
+[Scoped speed evidence](docs/BENCHMARK-RECRUITMENT.md) includes both fresh-process
+workflows, installed R calls and an isolated Rust core loop.
 
 The dedicated repository is isolated from neighboring projects. Codex tools
 available in this session can list existing projects but provide no supported

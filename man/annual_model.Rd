@@ -39,6 +39,16 @@ Ages are 0 through A-1, with the last age a plus group. Initial
   to `constant`; optional `beverton_holt` uses fixed `steepness` (default .75,
   >.2 and <=1), one-year January settlement lag and interior spawning time.
   `spawning_epsilon` defaults to zero; the SS3 fixture explicitly uses .1.
+  Optional `recruitment_deviations` supplies one log deviation per spawning
+  year, with required positive `sigma_R`. `recruitment_bias` is a same-length
+  vector in [0,1] (default zero). These require Beverton-Holt and multiply
+  expected production by exp(deviation - bias * sigma_R^2 / 2), entering the
+  next January. No centering, AR1, early/forecast deviations or random effects
+  are applied. The recruitment penalty is sum(deviation^2 / (2*sigma_R^2))
+  + sum(bias)*log(sigma_R), with lambda one, regardless of observation mode.
+  `recruitment_expected` is pre-adjustment production; `recruitment_produced`
+  includes bias and deviations. `recruitment_nll` is the penalty (zero when
+  disabled). A recruitment component is added only when deviations are enabled.
   Only unfished initial equilibrium and fixed biology are supported.
   The index measures selected biomass. The objective
   defaults to lognormal negative log likelihood with fixed SD and constants

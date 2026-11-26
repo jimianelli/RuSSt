@@ -1,0 +1,10 @@
+"task","median_ms","q25_ms","q75_ms"
+"fresh_R_process_analytic_fit",106.999999999999,106.000000000002,108.000000000001
+"fresh_SS3_process_fit",1938,1937,1941
+"fresh_SS3_process_fixed",105,104.000000000001,105
+"installed_R_native_evaluation",0.107,0.107,0.108
+"installed_R_native_gradient",0.188,0.188,0.188
+"resident_R_fit_analytic",22.9999999999999,22.9999999999999,22.9999999999999
+"resident_R_fit_finite_difference",1562,1553,1581
+"rust_core_evaluation",0.037656375,0.037372416,0.038562542
+"rust_core_evaluation_and_gradient",0.064504834,0.064063208,0.064729292

@@ -4,6 +4,8 @@ reference:
   - annual_model
   - annual_gradient
   - fit_annual
+  - fit_recruitment
+  - recruitment_gradient
   - synthetic_example
 - title: Explicit likelihood kernels
   contents:

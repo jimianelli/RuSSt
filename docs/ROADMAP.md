@@ -40,9 +40,17 @@
    gradient rejects unsupported BH. See SS3-BH.md for the stable stopping point.
    DONE: noisy shared two-parameter fit with common-point residual checks and
    a scoped speed baseline; see SS3-NOISY-FIT.md.
-   NEXT: larger-workload profiling, BH sensitivities/gradient, recruitment deviations and
-   bias adjustment as separate fixtures. Then biology/growth, additional length/
-   age observations, multi-fleet/season/sex, reference points and forecasting.
+8. DONE (bounded larger estimation): 100-year BH replay with explicit deviations,
+   bias ramp and recruitment penalty, 9001 report checks. Native reverse
+   sensitivities pass independent R/native centered differences. Joint zero-sum
+   annual deviation/R0/q fit has 101 independent coordinates and 505 shared
+   estimate/common-point checks against SS3. Larger workflow timings are
+   recorded; no in-process ADMB kernel comparison. See SS3-RECRUITMENT.md and
+   BENCHMARK-RECRUITMENT.md. Fixed sigmaR/biology/F and one annual fleet/index
+   remain explicit limits; no integrated random effects or uncertainty.
+   NEXT: independent fleet/survey selectivity and timing, multiple fleets with
+   combined Z/fleet catches, integrated age likelihood in annual fitting. Then
+   biology/growth, lengths, seasons/sexes/areas, reference points and forecasting.
 
 Build/package follow-up: eliminate or isolate Rust std termination symbols
 before CRAN readiness, harden ABI failure handling/resource limits, test Linux

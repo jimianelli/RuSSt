@@ -107,3 +107,25 @@ timing cases as specified in ROADMAP.md, before optimizer generalization.
 See [SS3-NOISY-FIT.md](SS3-NOISY-FIT.md) for the frozen 48-value executable
 comparison, independent R checks and first scoped timing baseline. Installed
 package suite: 5 Rust tests and 298 R expectations pass, no warnings/skips.
+
+## Larger recruitment estimation
+
+See [SS3-RECRUITMENT.md](SS3-RECRUITMENT.md) for 9001 fixed replay values,
+505 shared-fit/common-point comparisons and independent R/native gradient
+checks. The installed entry point fits 101 independent coordinates in the new
+`inst/examples/recruitment.R`. All prior defaults and checks are retained.
+Timing evidence is in [BENCHMARK-RECRUITMENT.md](BENCHMARK-RECRUITMENT.md).
+The complete pkgdown configuration check requires a hosted site URL, which this
+local-only project deliberately has not configured; no URL or remote was invented.
+
+Latest installed check: 6 Rust tests and 358 R expectations pass with no test
+warnings or skips; both simple and 101-coordinate installed examples pass.
+Pinned executable replays pass binary/input hashes and completion checks.
+`scripts/package-check.sh` builds from a repository-file staging copy to avoid
+copying ignored Cargo outputs and prior runs before R applies .Rbuildignore.
+Its full source-package check has 0 errors, 1 existing Rust-runtime termination-
+symbol warning, and 0 notes. Logs: `.local/recruitment-check-final.log`,
+`.local/recruitment-package-check.log` and
+`.local/package-check/RuSSt.Rcheck/00check.log`. This warning still prevents a
+CRAN-readiness claim. Linux/Windows and isolated ADMB gradients/kernels have not
+been verified. No system installs, remotes, pushes or publishing occurred.
