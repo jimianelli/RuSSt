@@ -38,7 +38,9 @@
    2524 fixed-parameter comparisons plus one identifiable shared log-R0/log-q
    synthetic recovery fit pass. Constant default is unchanged and analytic
    gradient rejects unsupported BH. See SS3-BH.md for the stable stopping point.
-   NEXT: BH sensitivities/gradient, noisy shared fit, recruitment deviations and
+   DONE: noisy shared two-parameter fit with common-point residual checks and
+   a scoped speed baseline; see SS3-NOISY-FIT.md.
+   NEXT: larger-workload profiling, BH sensitivities/gradient, recruitment deviations and
    bias adjustment as separate fixtures. Then biology/growth, additional length/
    age observations, multi-fleet/season/sex, reference points and forecasting.
 

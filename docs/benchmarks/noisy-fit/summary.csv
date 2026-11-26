@@ -1,0 +1,7 @@
+"task","median_ms","q25_ms","q75_ms"
+"fresh_R_process_native_fit",101.2,100.4,101.9
+"fresh_SS3_process_fit",55.6000000000001,55.1,56.7
+"fresh_SS3_process_fixed",36.8,36.4,37.1
+"independent_R_reference_evaluation",0.0610000000000004,0.0599999999999999,0.0629999999999998
+"installed_R_native_evaluation",0.0456,0.0455,0.046
+"resident_R_native_fit",2.2,2.15000000000001,2.225

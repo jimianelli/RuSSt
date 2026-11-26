@@ -101,3 +101,9 @@ timing cases as specified in ROADMAP.md, before optimizer generalization.
   termination-symbol warning, 0 notes. Examples and 282 R expectations pass
   without test warnings. Log: `.local/bh-package-check-final.log`.
 - No global tools, remote setup, pushes, publishing or unrelated repo edits.
+
+## Noisy shared fit
+
+See [SS3-NOISY-FIT.md](SS3-NOISY-FIT.md) for the frozen 48-value executable
+comparison, independent R checks and first scoped timing baseline. Installed
+package suite: 5 Rust tests and 298 R expectations pass, no warnings/skips.

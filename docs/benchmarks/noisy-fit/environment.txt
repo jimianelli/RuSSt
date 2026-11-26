@@ -1,0 +1,38 @@
+R version 4.6.1 (2026-06-24)
+Platform: aarch64-apple-darwin23
+Running under: macOS Golden Gate 27.2.1
+
+Matrix products: default
+BLAS:   /Library/Frameworks/R.framework/Versions/4.6/Resources/lib/libRblas.0.dylib 
+LAPACK: /Library/Frameworks/R.framework/Versions/4.6/Resources/lib/libRlapack.dylib;  LAPACK version 3.12.1
+
+locale:
+[1] C.UTF-8/C.UTF-8/C.UTF-8/C/C.UTF-8/C.UTF-8
+
+time zone: America/Los_Angeles
+tzcode source: internal
+
+attached base packages:
+[1] stats     graphics  grDevices utils     datasets  methods   base     
+
+other attached packages:
+[1] RuSSt_0.0.1
+
+loaded via a namespace (and not attached):
+[1] compiler_4.6.1
+                                                                                                 sysname 
+                                                                                                "Darwin" 
+                                                                                                 release 
+                                                                                                "27.2.0" 
+                                                                                                 version 
+"Darwin Kernel Version 27.2.0: Wed Oct 14 23:44:56 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T6041" 
+                                                                                                nodename 
+                                                                                 "MacBook-Pro-376.local" 
+                                                                                                 machine 
+                                                                                                 "arm64" 
+                                                                                                   login 
+                                                                                                  "root" 
+                                                                                                    user 
+                                                                                                   "jim" 
+                                                                                          effective_user 
+                                                                                                   "jim" 
