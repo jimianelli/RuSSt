@@ -30,7 +30,7 @@ objective 7742.936779; 3 warnings (low terminal depletion, large catch
 likelihood, recruitment bias adjustment) and 2 informational notes. These are
 properties of the unoptimized upstream fixture, not RuSSt fitting diagnostics.
 
-## Narrow actual comparison
+## Initial equilibrium comparison
 
 `inst/extdata/ss3-virgin.csv` is the first female beginning-of-year VIRG row
 of NUMBERS_AT_AGE from this run, ages 0:40. Fixed M = 0.1; log total R0 =
@@ -40,3 +40,9 @@ recruitment = exp(8.81206)/2. The maximum relative difference is
 all ages and the plus group against an actual SS3 run. It does not compare
 fished dynamics, weights, spawning, catch, index, or likelihood. The CSV is
 CC0 reference output with provenance here. The committed test runs offline.
+
+## Fixed-F fished-year milestone
+
+The next milestone now has a separate committed fixture. See [SS3-FISHED.md](SS3-FISHED.md)
+for pinned inputs, exact source conventions, 250 comparisons at print precision,
+and next-year population labels. No general or objective parity is claimed.

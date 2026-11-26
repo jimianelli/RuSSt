@@ -1,11 +1,16 @@
 #include <R.h>
 #include <R_ext/Rdynload.h>
 #include <R_ext/Visibility.h>
-extern void russt_run(int*, int*, double*, double*, double*, double*, double*,
-                      double*, double*, double*, double*, double*, double*,
-                      double*, double*, double*, double*, double*, double*, int*);
+extern void russt_run(int *years, int *ages, double *m, double *r, double *q,
+                      double *timing, double *index_epsilon, double *f,
+                      double *weight, double *maturity, double *selectivity,
+                      double *catch_obs, double *index_obs, double *sd,
+                      double *numbers, double *catch_age, double *catch,
+                      double *index, double *spawning, double *nll,
+                      double *end_numbers, double *fishing, double *total,
+                      int *status);
 static const R_CMethodDef methods[] = {
-  {"russt_run", (DL_FUNC) &russt_run, 20, NULL},
+  {"russt_run", (DL_FUNC) &russt_run, 24, NULL},
   {NULL, NULL, 0, NULL}
 };
 void attribute_visible R_init_RuSSt(DllInfo *dll) {

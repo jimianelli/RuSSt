@@ -1,0 +1,20 @@
+RuSSt fixed-F fixture, CC0, derived from nmfs-ost/ss3-test-models
+commit 236171c9bc084a4e380731ca446fc9220f5c8a46, models/Simple.
+Reference executable: official SS3 v3.30.26 macOS arm64, source commit
+25bab0242fe1ac044db2bd7eb08f7f3613016ad9.
+SHA256: 83a050471a31dbab94be8bf407a7417e58bfddc583dfce0746759cfdc1e81bd2
+Command: ss3 -nohess -stopph 0, all scientific parameters fixed.
+Inputs: starter.ss, data.ss, control.ss, forecast.ss, wtatage.ss.
+reference-report.txt contains raw selected report sections from the actual run.
+reference.csv contains 250 extracted SS3 values (no R recomputation).
+2000 B TIME = true fished-year beginning; 2001 B TIME = next-year beginning
+AFTER ageing and recruitment, NOT same-age year-2000 end survivors.
+One sex/area/annual season, M=.1, F=.3 fixed, R=exp(7), q=exp(-1),
+s=I(age>=2), w=.2+.1*age, fecundity=w*I(age>=3), survey/spawn t=.5.
+Lognormal survey uses selected biomass + 1e-6 before applying q.
+Comparison scope: numbers, F, Z, catch, index and spawning at six-significant-
+digit print precision. No general SS3 or likelihood parity claim.
+See source repository docs/SS3-FISHED.md and scripts/ss3-fished.sh for detailed
+conventions, checksums, source links, discrepancy bounds and reproducible replay.
+Units: N/recruits/removals in thousands of fish, weights kg, biomass tonnes;
+q dimensionless, index scaled tonnes, instantaneous mortality per year.

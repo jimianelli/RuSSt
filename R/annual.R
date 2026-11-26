@@ -4,11 +4,15 @@
 #' @param data List from [synthetic_example()]; see Details for fields.
 #' @return A list of numbers at age (including the next year), catch numbers at
 #'   age, catch biomass, index, spawning biomass, likelihood components and total.
+#'   Also returns `end_numbers` (survivors before ageing and recruitment),
+#'   `fishing_mortality` and `total_mortality`, as year-by-age matrices.
 #' @details Ages are 0 through A-1, with the last age a plus group. Initial
 #'   numbers are unfished equilibrium. Required data fields are scalar `M`,
 #'   `timing` (survey and spawning fraction of year), vectors `F`, `weight`,
 #'   `maturity`, `selectivity`, `catch_obs`, `index_obs`, and length-two `log_sd`.
-#'   Recruitment is constant. The index measures selected biomass. The objective
+#'   Optional `index_epsilon` (default zero) adds biomass before multiplying by q;
+#'   use 1e-6 for SS3's lognormal index convention. Recruitment is constant.
+#'   The index measures selected biomass. The objective
 #'   is a lognormal negative log likelihood with fixed SD and constants omitted.
 #'   Data must be complete; positive catch observations require positive catches.
 #' @export
@@ -24,6 +28,7 @@ annual_model <- function(log_parameters, data) {
   if (!is.list(data) || !numeric_vector(log_parameters, 2L, -Inf)) {
     stop("Supply two finite log parameters and a data list.")
   }
+  index_epsilon <- if (is.null(data$index_epsilon)) 0 else data$index_epsilon
   y <- length(data$F)
   a <- length(data$weight)
   if (
@@ -32,6 +37,7 @@ annual_model <- function(log_parameters, data) {
       (y + 1) * a > .Machine$integer.max ||
       !numeric_vector(data$M, 1L, 0, strict = TRUE) ||
       !numeric_vector(data$timing, 1L, 0, 1) ||
+      !numeric_vector(index_epsilon, 1L, 0) ||
       !numeric_vector(data$F, y, 0) ||
       !numeric_vector(data$weight, a, 0, strict = TRUE) ||
       !numeric_vector(data$maturity, a, 0, 1) ||
@@ -54,6 +60,7 @@ annual_model <- function(log_parameters, data) {
     p[1],
     p[2],
     as.double(data$timing),
+    as.double(index_epsilon),
     as.double(data$F),
     as.double(data$weight),
     as.double(data$maturity),
@@ -67,6 +74,9 @@ annual_model <- function(log_parameters, data) {
     index = double(y),
     spawning = double(y),
     nll = double(2L),
+    end_numbers = double(y * a),
+    fishing_mortality = double(y * a),
+    total_mortality = double(y * a),
     status = integer(1L)
   )
   if (out$status != 0L) {
@@ -75,6 +85,9 @@ annual_model <- function(log_parameters, data) {
   list(
     numbers = matrix(out$numbers, ncol = a, byrow = TRUE),
     catch_age = matrix(out$catch_age, ncol = a, byrow = TRUE),
+    end_numbers = matrix(out$end_numbers, ncol = a, byrow = TRUE),
+    fishing_mortality = matrix(out$fishing_mortality, ncol = a, byrow = TRUE),
+    total_mortality = matrix(out$total_mortality, ncol = a, byrow = TRUE),
     catch = out$catch,
     index = out$index,
     spawning = out$spawning,

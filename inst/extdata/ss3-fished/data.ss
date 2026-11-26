@@ -1,0 +1,64 @@
+#V3.30
+#C RuSSt fixed F fixture; derived from pinned SS3 Simple; CC0
+#
+2000 #_styr
+2001 #_endyr
+1 #_nseas
+12 #_months_per_seas
+2 #_Nsubseasons
+7 #_spawn_month
+1 #_Nsexes
+40 #_Nages
+1 #_N_areas
+2 #_Nfleets
+#_fleetinfo
+#_type	surveytiming	area	units	need_catch_mult	fleetname
+1	-1	1	1	0	FISHERY	#_1
+3	 1	1	1	0	SURVEY1	#_2
+#_Catch data
+#_year	season	fleet	catch	catch_se
+ 2000	1	1	1000	0.1	#_1
+ 2001	1	1	1000	0.1	#_2
+-9999	0	0	   0	  0	#_terminator
+#_CPUE_and_surveyabundance_observations
+#_Units:  0=numbers; 1=biomass; 2=F; >=30 for special types
+#_Errtype:  -1=normal; 0=lognormal; >0=T
+#_SD_Report: 0=no sdreport; 1=enable sdreport
+#_Fleet	Units	Errtype	SD_Report
+1	1	0	0	#_FISHERY
+2	1	0	0	#_SURVEY1
+#
+#_CPUE_data
+#_year	seas	index	obs	se_log
+ 2000	7	2	1000	0.2	#_1
+ 2001	7	2	1000	0.2	#_2
+-9999	0	0	   0	  0	#_terminator
+0 #_N_discard_fleets
+#_discard_units (1=same_as_catchunits(bio/num); 2=fraction; 3=numbers)
+#_discard_errtype:  >0 for DF of T-dist(read CV below); 0 for normal with CV; -1 for normal with se; -2 for lognormal
+#
+#_discard_fleet_info
+#
+#_discard_data
+#
+#_meanbodywt
+0 #_use_meanbodywt
+ #_DF_for_meanbodywt_T-distribution_like
+#
+#_population_length_bins
+2 # length bin method: 1=use databins; 2=generate from binwidth,min,max below; 3=read vector
+2 # binwidth for population size comp
+10 # minimum size in the population (lower edge of first bin and size at age 0.00)
+94 # maximum size in the population (lower edge of last bin)
+0 #_use_lencomp
+0 #_N_agebins
+#
+#_MeanSize_at_Age_obs
+0 #_use_MeanSize_at_Age_obs
+0 #_N_environ_variables
+0 #_N_sizefreq_methods
+0 #_do_tags
+0 #_morphcomp_data
+0 #_use_selectivity_priors
+#
+999

@@ -11,6 +11,7 @@ From this folder, with R and a Rust toolchain available:
 R_LIBS="$PWD/.local/library" Rscript inst/examples/simple.R
 # Optional networked SS3 reference run (macOS arm64):
 ./scripts/ss3-reference.sh
+./scripts/ss3-fished.sh
 ```
 
 Or install to your usual R library with `R CMD INSTALL .`, then:
@@ -35,8 +36,10 @@ arm64 only. Source releases must include src/rust/Cargo.lock.
 See [model contract](docs/MODEL.md), [upstream/license](docs/UPSTREAM.md),
 [parity roadmap](docs/ROADMAP.md), and [verification](docs/VERIFICATION.md).
 Synthetic reference tests cover dynamics and objective. Actual SS3 comparison
-currently covers only virgin equilibrium numbers at age; annual fished SS3
-parity is future work.
+now covers virgin equilibrium and one commensurate fixed-F fishing year:
+start/next-start numbers, F, Z, catch, biomass index and spawning biomass agree
+within SS3 report precision. See [fished-year evidence](docs/SS3-FISHED.md).
+Broader SS3 dynamics and likelihood parity remain future work.
 
 The dedicated repository is isolated from neighboring projects. Codex tools
 available in this session can list existing projects but provide no supported

@@ -11,10 +11,15 @@ Annual Z[y,a] = M + F[y] s[a]. Baranov catch numbers are
 N[y,a] F[y] s[a] / Z[y,a] * (1-exp(-Z[y,a])). Biomass catch sums catch
 numbers times weight. Survivors exp(-Z) age forward; both incoming survivors
 and oldest survivors enter the plus group. Recruitment enters age 0 each year.
-The returned numbers matrix includes the population after the final year.
+The returned numbers matrix includes the population after the final year,
+after ageing and new recruitment. `end_numbers` instead contains each year's
+same-age survivors before ageing/recruitment; `fishing_mortality` and
+`total_mortality` expose the F-at-age and Z-at-age computed in Rust.
 
 Survey and spawning use the same explicit fraction t of the year in this
-slice. Index = q sum(N exp(-t Z) weight s); spawning biomass =
+slice. Index = q * (sum(N exp(-t Z) weight s) + index_epsilon); the optional
+nonnegative index_epsilon defaults to zero. SS3 lognormal survey fixtures
+explicitly use 1e-6 to match its stabilizer. Spawning biomass =
 sum(N exp(-t Z) weight maturity). Future versions must separate survey and
 spawning timing and survey selectivity. Small mortality differences use expm1
 for numerical stability.
@@ -29,7 +34,10 @@ routine and performs no population or objective calculations. Rust owns those
 calculations; R stats::optim supplies finite-difference optimization.
 
 Identifiability: every predicted catch is R times a fixed coefficient, while
-every index is R*q times a fixed coefficient. Catch data anchor R; the index
+with default zero epsilon every index is R*q times a fixed coefficient.
+With nonzero epsilon it is q*(R*coefficient+epsilon); catch still anchors R
+and the index identifies q. The exact log-linear verification fixture uses
+zero epsilon. Catch data anchor R; the index
 then identifies q. Estimating R, q and an unknown catch scaling simultaneously
 would break this property. The perturbed-data test uses the independent
 closed-form log-linear optimum and positive Hessian as checks.

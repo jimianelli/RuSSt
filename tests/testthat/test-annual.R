@@ -74,3 +74,19 @@ test_that("invalid dimensions and numerical values fail before crossing ABI", {
   expect_snapshot(annual_model(log(x$truth), bad), error = TRUE)
   expect_snapshot(fit_annual(x$data, c(-1, 1)), error = TRUE)
 })
+
+test_that("explicit index epsilon matches independent formula and preserves dynamics", {
+  x <- synthetic_example()
+  baseline <- annual_model(log(x$truth), x$data)
+  d <- x$data
+  d$index_epsilon <- 0
+  expect_equal(annual_model(log(x$truth), d), baseline)
+  d$index_epsilon <- 25
+  actual <- annual_model(log(x$truth), d)
+  reference <- reference_annual(d, x$truth)
+  expect_equal(actual$index, reference$index, tolerance = 1e-12)
+  expect_equal(actual$index - baseline$index, rep(unname(x$truth[2]) * 25, 10))
+  expect_equal(actual$end_numbers, baseline$end_numbers)
+  expected <- sum((log(d$index_obs / reference$index) / d$log_sd[2])^2) / 2
+  expect_equal(unname(actual$components["index"]), expected, tolerance = 1e-12)
+})

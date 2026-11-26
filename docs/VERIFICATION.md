@@ -36,5 +36,22 @@ not expose a new local-project registration action. RuSSt is prepared with
 README and AGENTS instructions; adding the folder through the official app UI
 remains a manual step. No Codex internal state was edited.
 
-Next milestone: the commensurate one-year fished SS3 fixture specified in
-ROADMAP.md, before generalizing the optimizer or adding length structure.
+## Fixed-F follow-up milestone — 2026-11-26
+
+- `scripts/check.sh`: 3 Rust tests and 77 R expectations pass, with zero
+  failures, warnings or skips. Synthetic recovery remains unchanged.
+- Final source-package build succeeds; `R CMD check --no-manual` completes
+  with 0 errors, 1 existing Rust-stdlib-symbol warning, 0 notes.
+- `scripts/ss3-fished.sh`: official pinned executable and input checksums pass;
+  run completes; 250 reference values agree within per-value SS3 print bounds.
+  See SS3-FISHED.md and ss3-fished-summary.csv. The fixture builder reproduces
+  input checksums using installed r4ss 1.44.0; normal replay needs no r4ss.
+- Native API exposes F, Z and pre-ageing end survivors, plus optional explicit
+  index_epsilon (default 0; SS3 fixture 1e-6). Independent R checks are retained
+  and extended. Wrong F/timing/year labels are detected by negative controls.
+- Full fished-year likelihood, gradients, ten-year and higher-precision parity
+  remain unverified. This milestone does not remove the existing Rust standard
+  library warning or establish readiness for stock assessment use.
+
+Next milestone: ten-year fixed-parameter replay and additional selectivity/
+timing cases as specified in ROADMAP.md, before optimizer generalization.
