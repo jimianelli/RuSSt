@@ -60,3 +60,8 @@ before CRAN readiness, harden ABI failure handling/resource limits, test Linux
 and Windows, and separate simulation-only R usage from the positive complete-
 observation likelihood. No general SS3
 file compatibility has been claimed; upstream inputs remain reference fixtures.
+
+External real-assessment candidate: Pacific halibut IPHC 2025 coastwide short
+series, with official source links and a staged regression plan in
+PACIFIC-HALIBUT.md. Pending permission confirmation, a complete runnable input
+bundle and required model features; no halibut parity test is claimed yet.

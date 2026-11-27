@@ -1,0 +1,5 @@
+case_id,assessment_year,document_id,model,source_url,published_format,readiness
+iphc_2025_aaf_long,2025,IPHC-2026-SA-03,areas-as-fleets long time-series,https://www.iphc.int/uploads/2025/12/IPHC-2026-SA-03.pdf,PDF data listing,not runnable
+iphc_2025_aaf_short,2025,IPHC-2026-SA-04,areas-as-fleets short time-series,https://www.iphc.int/uploads/2025/12/IPHC-2026-SA-04.pdf,PDF data listing,not runnable
+iphc_2025_cw_long,2025,IPHC-2026-SA-05,coastwide long time-series,https://www.iphc.int/uploads/2025/12/IPHC-2026-SA-05.pdf,PDF data listing,not runnable
+iphc_2025_cw_short,2025,IPHC-2026-SA-06,coastwide short time-series,https://www.iphc.int/uploads/2025/12/IPHC-2026-SA-06.pdf,PDF data listing,not runnable
