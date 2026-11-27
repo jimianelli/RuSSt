@@ -4,7 +4,7 @@ PKG_LIBS = rust/target/release/librusst_core.a @RUST_LIBS@
 
 all: $(SHLIB)
 $(SHLIB): rust/target/release/librusst_core.a
-rust/target/release/librusst_core.a: rust/src/lib.rs rust/src/step.rs rust/src/index.rs rust/src/fit.rs rust/src/pope.rs rust/Cargo.toml rust/Cargo.lock
+rust/target/release/librusst_core.a: rust/src/lib.rs rust/src/step.rs rust/src/index.rs rust/src/fit.rs rust/src/pope.rs rust/src/ad.rs rust/src/halibut.rs rust/src/halibut_fit.rs rust/Cargo.toml rust/Cargo.lock
 	RUSTC="$(RUSTC)" "$(CARGO)" build --manifest-path rust/Cargo.toml --release --offline --locked
 
 clean:

@@ -57,7 +57,7 @@ positive lambda in Rust. Its scope is documented in SS3-AGE-PIPELINE.md;
 zero observed bins and automatic tail compression remain unsupported. This
 bounded pipeline does not constitute a general age observation model; the default annual objective still contains only catch and index.
 
-Not implemented: SS3 parsers, lengths/growth, multiple sexes/areas/seasons,
+Not implemented in `annual_model()`: general SS3 parsers, lengths/growth, multiple sexes/areas/seasons,
 other SR feedback/timing, integrated random recruitment effects, catch-conditioned F,
 general composition observation pipelines, priors, automatic differentiation, random effects, uncertainty,
 reference points or forecasts. This prototype is not ready for assessments.
@@ -89,10 +89,22 @@ estimation kernel with fixed pre-q predictions, positive lognormal index
 observations and explicit group weights/bounds. They do not estimate the
 population that generated those coefficients. The real halibut two-q test
 uses original SS3 starts and a separately frozen population; see
-HALIBUT-ESTIMATION.md. A full native halibut assessment fit is still absent.
+HALIBUT-ESTIMATION.md. The separate integrated halibut full fit is described below.
 
 `fit_log_indices()` now provides a fully Rust bounded quadratic optimizer for
 fixed-prediction log-linear indices and normal priors. `fit_index_scale()`
 routes through it; existing population-fitting routines still use their R
 optimizers. The 114-parameter halibut conditional Q example includes cumulative
 blocks/priors but does not estimate its population. See RUST-FITTING.md.
+
+## Integrated 2019 halibut path
+
+`read_halibut()` prepares the supported original input configuration.
+`halibut_objective()` evaluates native two-sex January initialization and
+spawning/recruitment, annual selection/blocks, Pope fishing, index/age
+observations and priors. `halibut_gradient()` instantiates those same equations
+with a reverse-mode scalar. `fit_halibut()` jointly fits all 559 active entries
+from original starts with native AD and a native bounded optimizer; one
+main-recruitment zero-sum constraint leaves 558 independent coordinates.
+The default single-fleet APIs remain unchanged. See HALIBUT-FULL-FIT.md for
+source conventions, common-point/fit evidence and unsupported options.

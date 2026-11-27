@@ -1,5 +1,9 @@
 # Parity roadmap
 
+Current milestone: the supported 2019 halibut configuration has an integrated
+native full fit with reverse-mode AD; see HALIBUT-FULL-FIT.md. Earlier numbered
+entries record the narrower checkpoints that preceded it.
+
 1. DONE: isolated repository, native Rust core, installed R entry point,
    deterministic catch/index objective, independent R oracle, Baranov and plus
    group checks, synthetic recovery and exact perturbed-data optimum.
@@ -93,3 +97,16 @@ file compatibility has been claimed; upstream inputs remain reference fixtures.
     See HALIBUT-POPE.md. NEXT: native January initialization and sex-specific
     spawning/recruitment, followed by pattern-20 selection/blocks and full
     age observation processing. Full native 559-parameter fit remains absent.
+
+14. DONE (supported full halibut fit): native January initialization, same-year
+    BH/environment recruitment, empirical weights, pattern-20 sex offsets and
+    cumulative selection blocks, integrated combined/joint-sex age processing,
+    and all active objective/prior terms. Shared ordinary/reverse-mode scalar
+    equations supply native AD. Joint native fitting from original starts
+    matches the official 559-entry fit (558 independent coordinates), with
+    objective difference 2.5e-12 and maximum parameter difference 5.2e-7.
+    325,752 printed-output checks at three common points pass, including the
+    native optimum independently evaluated by SS3. See HALIBUT-FULL-FIT.md.
+    NEXT: harden and profile the AD tape, verify additional configurations and
+    bound/timing cases, then uncertainty and the remaining SS3 model families.
+    Experimental native original-phase staging is not called converged.

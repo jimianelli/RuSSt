@@ -1,0 +1,4 @@
+"method","batches","median_seconds","min_seconds","max_seconds","all_converged"
+"Rust full fit, fresh R",3,7.561,7.512,7.568,TRUE
+"Rust full fit, resident R",3,6.724,6.686,6.746,TRUE
+"SS3 full fit, fresh process",3,67.926,67.183,68.2,TRUE

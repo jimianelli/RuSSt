@@ -60,7 +60,113 @@ theme_set(theme_minimal(base_size = 12) + theme(
 fmt <- function(x) formatC(x, digits = 3, format = "fg", flag = "#")
 ```
 
-The larger implementation now fits **101 independent coordinates** over
+## Full native Pacific halibut fit
+
+The supported 2019 coastwide-long halibut model now fits its **559 active
+parameter entries** in native Rust, including population parameters,
+recruitment deviations, selection and age observations. One zero-sum constraint
+leaves **558 independent coordinates**. The successful native default estimates
+them simultaneously from the original control-file starts, using **reverse-mode
+automatic differentiation** and a bounded native optimizer.
+
+```{r}
+#| label: full-halibut-data
+#| include: false
+full_fit <- read("docs", "benchmarks", "halibut-full", "fit-summary.csv")
+full_times <- read("docs", "benchmarks", "halibut-full", "summary.csv")
+full_raw <- read("docs", "benchmarks", "halibut-full", "raw.csv")
+full_families <- read("docs", "benchmarks", "halibut-full", "parameter-families.csv")
+stopifnot(full_fit$native_convergence==0, all(full_raw$converged),
+  full_fit$maximum_parameter_difference<1e-5, abs(full_fit$objective_difference)<1e-7)
+full_median <- function(method) full_times$median_seconds[match(method,full_times$method)]
+full_ratio <- full_median("SS3 full fit, fresh process")/full_median("Rust full fit, fresh R")
+```
+
+The median full native fit, including a fresh R process and reading the original
+inputs, takes **`r round(full_median("Rust full fit, fresh R"),2)` seconds**,
+versus **`r round(full_median("SS3 full fit, fresh process"),2)` seconds** for
+SS3: about **`r round(full_ratio,1)` times faster for these workflows**.
+The resident-R fit takes **`r round(full_median("Rust full fit, resident R"),2)`
+seconds**. Both fitted objectives agree to about **2.5e-12**, and the largest
+parameter difference is **5.2e-7**.
+
+```{r}
+#| label: tbl-halibut-full-timings
+#| tbl-cap: "Repeated full-case workflow timings, three batches per method. All runs meet their respective reported criteria."
+knitr::kable(full_times,digits=3,row.names=FALSE)
+```
+
+```{r}
+#| label: fig-halibut-full-timings
+#| fig-cap: "Full 559-entry halibut fitting workflows from the original starts. Native fitting is simultaneous; SS3 uses its original phases."
+#| fig-alt: "Three elapsed times each for full Rust fitting in resident R, full Rust fitting in fresh R, and the full SS3 process. Rust fits use reverse-mode automatic derivatives."
+full_raw$label <- c("Rust full fit, resident R"="Rust full: resident R",
+  "Rust full fit, fresh R"="Rust full: fresh R",
+  "SS3 full fit, fresh process"="SS3 full: fresh process")[full_raw$method]
+full_raw$engine <- ifelse(startsWith(full_raw$method,"SS3"),"ADMB / SS3","RuSSt / R")
+ggplot(full_raw,aes(x=reorder(label,seconds,median),y=seconds,color=engine)) +
+  geom_point(size=2.8,alpha=.75,position=position_jitter(width=.06,height=0,seed=1)) +
+  scale_color_manual(values=engine_colors) + scale_y_continuous(limits=c(0,NA)) + coord_flip() +
+  labs(x=NULL,y="Elapsed seconds",color=NULL)
+```
+
+The native objective includes two-sex January initialization, current-year
+spawning/recruitment with the original reference scaling, time-varying selection,
+catch-conditioned Pope fishing, indices, combined/joint-sex age observations,
+recruitment penalties and normal priors. Rust calculates every parameter-
+dependent quantity. The R adapter reads fixed inputs and parameter maps.
+
+```{r}
+#| label: tbl-halibut-full-parameters
+#| tbl-cap: "Agreement with SS3 across all active parameter entries, grouped by model component."
+knitr::kable(full_families,digits=9,row.names=FALSE)
+```
+
+```{r}
+#| label: fig-halibut-full-parameter-agreement
+#| fig-cap: "Largest absolute native-versus-SS3 parameter difference in each fitted component."
+#| fig-alt: "Maximum parameter differences for mortality, log R0, recruitment environment, catchability blocks, selection blocks and recruitment deviations are all below one millionth."
+full_families$label <- gsub("Recruitment ","Recruitment\n",full_families$family)
+ggplot(full_families,aes(x=reorder(label,maximum_absolute_difference),
+  y=maximum_absolute_difference)) + geom_point(size=3,color=orange) +
+  coord_flip() + scale_y_log10() + labs(x=NULL,y="Maximum absolute parameter difference (log scale)")
+```
+
+The official executable also evaluates the Rust optimum without re-optimizing
+it. At original starts, the SS3 optimum and the Rust optimum, **325,752**
+state/prediction/processed-bin/component comparisons pass within report-printing
+bounds. Independent R checks and **1,116** finest-step real-case directional
+checks support the native AD gradient. These are not executable ADMB gradient
+comparisons.
+
+::: {.callout-note title="What the full-fit speed comparison covers"}
+The native and SS3 runs use the same data, scientific starting values, bounds
+and final objective. The optimization methods and gradient scaling differ:
+native fitting is simultaneous with a 1e-6 curvature-scaled criterion; SS3 uses
+its original phases and 1e-4 transformed-coordinate criterion. Native AD uses
+one thread; eight workers prepare its numerical Fisher preconditioner. Fresh
+SS3 timing includes its normal report/forecast suite, which Rust does not
+produce. Neither fit includes an uncertainty calculation. This is a **workflow
+comparison**, not an isolated Rust-versus-C++ or ADMB-kernel benchmark.
+
+The experimental native phase-staged trial did not converge within its budgets
+and is not used for the successful speed ratio. The verified simultaneous fit
+is the public default. This configuration-specific fit does not complete the
+entire SS3 feature set. See [full fitting evidence](HALIBUT-FULL-FIT.md) and
+[full benchmark methods](BENCHMARK-HALIBUT-FULL.md).
+:::
+
+```{.r}
+library(RuSSt)
+model <- read_halibut(".local/external/iphc-2019-cw-long/original")
+fit <- fit_halibut(model)
+fit$convergence
+fit$value
+```
+
+## Earlier synthetic recruitment benchmark
+
+The earlier synthetic implementation fits **101 independent coordinates** over
 **100 years and 41 ages**, with annual recruitment deviations, bias adjustment
 and a native reverse gradient. On the recorded machine, a fresh Rscript process
 and RuSSt fit took **`r round(value("fresh_R_process_analytic_fit"))` ms**, compared
@@ -364,10 +470,10 @@ if (halibut_available) {
 
 ```{r}
 #| label: tbl-halibut
-#| tbl-cap: "Actual local halibut case and the bounded native comparison. Incoming recruits, M and dead fleet rates are imposed inputs; there is no full native assessment fit."
-knitr::kable(data.frame(Item=c("Original input years","Population structure","Fishing method","Native chained transitions","Native numerical checks","Full native assessment fit"),
+#| tbl-cap: "Actual local halibut case and the bounded native comparison. Incoming recruits, M and dead fleet rates are imposed inputs; this historical component does not estimate population parameters."
+knitr::kable(data.frame(Item=c("Original input years","Population structure","Fishing method","Native chained transitions","Native numerical checks","Population fitting in this component"),
   Configuration=c("1888–2019","Two sexes; ages 0:30; five catch fleets and one survey","Pope midyear harvest fractions","1888–2018 → January 2019 (131 years)",
-    if(halibut_available)"56,592 pass; five mismatch controls pass"else"Private case unavailable on this machine","Not implemented")))
+    if(halibut_available)"56,592 pass; five mismatch controls pass"else"Private case unavailable on this machine","No (component replay)")))
 ```
 
 ```{r}
@@ -491,14 +597,12 @@ A separate **full SS3 reference fit** uses byte-identical original inputs and
 all **559** active parameters. It completes at objective **−10.3383547682**,
 maximum gradient **7.40e-5**, without a Hessian calculation. The two-parameter
 SS3 conditional fit ends at total objective 15187.21259. This difference reflects
-very different fitted parameter sets. There is no full native 559-parameter
-fit yet, and no conditional-versus-full speed claim.
+very different fitted parameter sets. These conditional timings are not used
+for a full-fit speed claim; the integrated fit is now reported above.
 
-The remaining native work includes catch-conditioned Pope rate solving,
-retained/dead biomass, sex-specific January recruitment/initialization,
-selectivity and Q blocks/priors, the actual composition terms and other
-objective components. The full reference and original start inventory now
-support those later checks. See [the estimation evidence](HALIBUT-ESTIMATION.md).
+Those dependencies were the next steps at the conditional checkpoint. They
+are now implemented for the supported halibut configuration in the integrated
+path above. See [the earlier estimation evidence](HALIBUT-ESTIMATION.md).
 
 ```{.bash}
 sh scripts/halibut-estimation.sh
@@ -601,9 +705,8 @@ objective-change discrepancy is -0.0010782 and lies within the propagated
 printed-coefficient interval. These totals have different scopes; this is not
 full-objective or full-model parity. No new full-assessment speed claim is made.
 
-The full 559-parameter native halibut fit remains unimplemented. The optimizer
-now supplies a tested fitting component; initialization,
-selection, recruitment and remaining likelihoods still need native verification.
+This standalone quadratic optimizer keeps population quantities fixed. The
+new integrated path above supplies the population-dependent full fit.
 See [the Rust fitting evidence](RUST-FITTING.md).
 
 ```{.bash}
@@ -620,9 +723,8 @@ reported abundance; recruitment and selection remain supplied. Independent R
 checks also exercise the two smooth caps, retained/dead distinctions and crash
 penalty. See [the Pope evidence](HALIBUT-POPE.md).
 
-The following new baseline measures the actual private halibut case. The full
-**559-parameter fit is SS3 only**: its native RuSSt counterpart remains
-unimplemented. The 114-variable Rust fit holds population quantities fixed.
+The following new baseline measures the actual private halibut case. At this historical timing checkpoint, the full
+**559-parameter fit was SS3 only**; the new full-fit comparison is above. The 114-variable Rust fit holds population quantities fixed.
 SS3's 114-variable run does **not** meet its configured gradient criterion, so
 its timings are completion times, not times to equivalent convergence. No
 full-model speedup is claimed.
@@ -637,7 +739,7 @@ knitr::kable(ht, digits = 6, row.names = FALSE)
 ```{r}
 #| label: fig-halibut-workflow-times
 #| fig-cap: "Measured workflow completion times. Full SS3 has 559 parameters; the Rust timings have 114 fixed-population Q parameters. SS3 114 did not meet its gradient criterion."
-#| fig-alt: "Log scale timing comparison for resident Rust, fresh R Rust, conditional SS3 and full SS3. The full native Rust fit has no timing because it is not implemented."
+#| fig-alt: "Log scale timing comparison for resident Rust, fresh R Rust, conditional SS3 and full SS3. These historical timings predate the full native fit reported above."
 hr <- read.csv(file.path(root, "docs/benchmarks/halibut/raw.csv"))
 hr$label <- c(
   "Rust 114, resident R" = "Rust: 114 Q, resident R",
@@ -660,7 +762,7 @@ See [reproduction and limits](BENCHMARK-HALIBUT.md).
 
 ## Verification and next development
 
-The checkpoint has **12 Rust tests and 515 R expectations passing** without test
+The checkpoint has **15 Rust tests and 571 R expectations passing** without test
 warnings or skips. The installed-package example and both pinned executable
 replays pass. The source-package check has no errors or notes and one existing
 warning about linked Rust runtime termination symbols. Linux/Windows have not
@@ -672,20 +774,21 @@ RMSE/sigmaR diagnostic in this synthetic fitted case. Both engines retain the
 same fixed weights; neither estimates a separate bias ramp. No uncertainty or
 forecast run is included.
 
-The separate survey timing/selectivity step above is complete. The next model
-milestones are native January initialization, sex-specific spawning and
-recruitment, time-varying selection and age observations in the annual
-estimation objective. Growth/length models,
-multiple seasons/sexes/areas, reference points and forecasting remain later
+The separate survey timing/selectivity step above is complete. Those population and observation pieces are now implemented for halibut.
+Next priorities are AD tape profiling, additional configurations and boundary
+checks, then uncertainty and further model families. Growth/length models,
+additional seasons, areas and sex-structure options, reference points and forecasting remain later
 work. Each extension needs its own commensurate executable fixture.
 
 ## Data, provenance and reproduction
 
-Recorded benchmarks are from **26 November 2026**, on an **Apple M4 Max**,
+The full halibut baseline is recorded on **27 November 2026**; the earlier
+synthetic baselines are from **26 November 2026**. All use an **Apple M4 Max**,
 macOS arm64, R 4.6.1 and Rust 1.94.0 (release build), against official
 **SS3 v3.30.26 / ADMB 13.2**, pinned binary SHA256
 `83a050471a31dbab94be8bf407a7417e58bfddc583dfce0746759cfdc1e81bd2`.
-The small case has seven batches; the larger case has five. This report reads
+The full halibut workflows have three batches each; the small synthetic case
+has seven batches and the larger synthetic case has five. This report reads
 frozen benchmark CSVs and refits the installed package example, but **does not
 rerun benchmarks during rendering**. Refitting prevents stale fitted-model
 plots; speed figures remain a dated, reproducible baseline.
@@ -698,10 +801,13 @@ sh scripts/ss3-recruitment.sh
 sh scripts/ss3-recruitment-fit.sh
 sh scripts/ss3-survey.sh
 sh scripts/benchmark-recruitment.sh
+sh scripts/halibut-full-fit.sh
+R_LIBS="$PWD/.local/library" Rscript scripts/benchmark-halibut-full.R
 quarto render docs/RuSSt-progress.qmd
 ```
 
-New benchmark runs write `.local/benchmark-recruitment`; they do not silently
+New benchmark runs write `.local/benchmark-recruitment` or
+`.local/benchmark-halibut-full`; they do not silently
 overwrite the committed `docs/benchmarks/recruitment` baseline. Updating the
 report's baseline is an explicit review step. Rendering needs the locally
 installed RuSSt package plus existing Quarto, knitr and ggplot2; it downloads
@@ -711,5 +817,6 @@ Source evidence: [model and recruitment comparison](SS3-RECRUITMENT.md),
 [timing methods](BENCHMARK-RECRUITMENT.md), [earlier noisy fit](SS3-NOISY-FIT.md),
 [roadmap](ROADMAP.md), and [upstream/license](UPSTREAM.md). Full batch timings
 and environments are in `docs/benchmarks/` in the repository. The speed baseline
-comes from scientific checkpoint `eae3227`; the separate survey extension above
-is newer and does not replace that timing baseline. No remote publishing is required.
+for the earlier recruitment case comes from scientific checkpoint `eae3227`.
+The new full halibut baseline is separate and includes native AD and joint
+fitting. No remote publishing is required.

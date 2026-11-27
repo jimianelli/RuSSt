@@ -1,5 +1,8 @@
 # Pacific halibut: configured local component regression
 
+Historical component milestone: the integrated native full fit now supersedes
+the remaining-work statements below. See [HALIBUT-FULL-FIT.md](HALIBUT-FULL-FIT.md).
+
 The older model on Jim's laptop is now an executable RuSSt external test.
 It is **IPHC's 2019 coastwide-long assessment**, with original data covering
 1888–2019, two sexes, five catch fleets and one survey, one area/annual season,
@@ -137,22 +140,15 @@ Outputs are private: `component-comparison.csv`, `negative-controls.csv`,
 configuration/fleet tables, source manifest and complete SS3 outputs beneath
 `.local/external/iphc-2019-cw-long/`.
 
-## What remains before a full native halibut assessment
+## From this component replay to integrated fitting
 
-This is a real-input population/removal regression, **not a native full model
-fit or objective comparison**. SS3 still provides time-varying biology,
-selectivity, solved fleet rates and recruitment. Rust does not yet reproduce
-January spawning/BH initialization, early deviations, sex-specific biological
-parameterizations, catch-conditioned rate solving and caps, survey likelihoods,
-age compositions, priors, optimization or uncertainty for this case. Retention
-and discard mortality are represented only by supplied dead-rate vectors;
-retained biomass/encounters/live releases are not independently predicted.
-
-Next implementation priorities are Pope rate solving from retained catch and
-vulnerable biomass, retained/dead fleet distinctions and empirical weight
-handling, followed by sex-specific January spawning/recruitment and the actual
-observation components. Each should add fixed-parameter checks before a full
-fit is claimed. The input profile deliberately records `full_native_fit=0`.
+The regression above deliberately supplies SS3 biology, selection, solved rates
+and recruitment to isolate the state transition. That component remains useful
+for debugging. The integrated path now calculates those supported quantities
+from original inputs and estimated parameters, including January initialization,
+spawning/recruitment, catch-conditioned rates, selection, indices/ages, priors
+and native AD fitting. The current input profile records `full_native_fit=1`.
+See HALIBUT-FULL-FIT.md for the verified 559-entry fit and unsupported options.
 
 ## Estimation extension
 

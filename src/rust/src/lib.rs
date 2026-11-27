@@ -1,4 +1,7 @@
 //! Annual model and explicit, limited SS3 likelihood conventions.
+mod ad;
+mod halibut;
+mod halibut_fit;
 use std::slice;
 mod step;
 mod index;

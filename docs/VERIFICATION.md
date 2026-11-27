@@ -253,3 +253,41 @@ No complete nonlinear/native 559-parameter halibut fit is represented.
 - Final source-package check: 0 errors, 1 existing linked Rust std termination-
   symbol warning, 0 notes. Rendered HTML updated and final timing figure visually
   reviewed; nine embedded figures have descriptive alternative text.
+
+## Integrated full halibut fit and reverse-mode AD — 2026-11-27
+
+- Installed `scripts/check.sh`: **15 Rust tests and 571 R expectations** pass,
+  with zero test failures/warnings/skips. New independent R arithmetic covers
+  full population/selection/age/index predictions, plus-group/cohort timing,
+  bounds, wrong lag/reference scaling, parameter/year maps and population fitting.
+- Native reverse-mode AD and ordinary values instantiate the same equations.
+  A separate unit check covers ADMB's robust-exponential value and derivative
+  beyond +/-60. All 1,116 finest-step real-case directional comparisons pass,
+  across 558 independent directions at original starts and the SS3 optimum.
+  Coarser finite-difference truncation is retained and quantified, not hidden.
+  No executable ADMB gradient comparison is claimed.
+- Full native simultaneous fit from original starts: convergence 0, 261
+  iterations, scaled projected gradient 8.744862e-7. Native objective
+  -10.3383547682272 versus pinned SS3 -10.3383547682247, difference 2.5e-12.
+  All 559 active entries agree within 1e-5, observed maximum 5.157240e-7.
+  One main-deviation constraint leaves 558 independent physical coordinates.
+- `scripts/halibut-full-fit.sh` passes through the installed API, with original
+  input-byte/binary checks, a fresh full SS3 reference, native fitting,
+  SS3 evaluation of the native optimum without reoptimization, then prediction,
+  component, gradient and fitted-parameter checks. **325,752** common-point
+  comparisons pass at six-significant-digit report precision across three
+  points, including calculated January age 0 and processed observed/predicted
+  two-sex age bins. Original assessment files remain unchanged.
+- The native original-phase trial is explicitly nonconverged within its
+  development budget; the successful native default is simultaneous. The
+  default uses the same original starts but a different optimizer/stopping
+  coordinate system from SS3. Experimental phasing is not substituted for a
+  converged result.
+- Full workflow timings are repeated separately with no intentional competing
+  fitting/compilation/rendering; all nine benchmark fits converge under their
+  stated criteria. See BENCHMARK-HALIBUT-FULL.md and frozen raw CSVs.
+- Final source-package check: 0 errors, 1 existing Rust-standard-library
+  termination-symbol warning, 0 notes. ADMB's BSD notice is retained with the
+  numerical-convention provenance; no neighboring GPL source is copied or
+  linked. Linux/Windows, other SS3 configurations, uncertainty and forecast
+  management calculations remain unverified/unsupported.

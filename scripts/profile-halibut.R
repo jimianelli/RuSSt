@@ -57,7 +57,7 @@ profile <- data.frame(
     c$SR_function,
     c$do_recdev,
     c$N_Block_Designs,
-    0
+    1
   )
 )
 write.csv(profile, file.path(root, "configuration.csv"), row.names = FALSE)

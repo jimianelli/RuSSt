@@ -2,7 +2,8 @@
 
 A native Rust computational core with an R-facing package, working toward a
 port of Stock Synthesis 3 from ADMB. Version 0.0.1 contains verified annual
-model components and a larger recruitment fit; it is not a full SS3 replacement.
+model components, a larger recruitment fit, and a full native fit for the
+supported 2019 halibut configuration. It is not a full SS3 replacement.
 
 From this folder, with R and a Rust toolchain available:
 
@@ -102,3 +103,25 @@ yet fit the complete halibut model in Rust.
 active-set optimizer. Run `sh scripts/halibut-rust-fit.sh`. Its native
 convergence is verified; the SS3 comparison run has an unresolved gradient
 warning, recorded explicitly. This is still a fixed-population conditional fit.
+
+## Full native fit for the supported halibut case
+
+The local 2019 coastwide-long model now has an integrated native full fit with
+reverse-mode automatic differentiation. It estimates the same 559 active
+parameter entries as SS3 (558 independent coordinates), from the original
+starts. The native and SS3 fitted objectives agree to about 2.5e-12 and their
+parameters to 5.2e-7. This is configuration-specific; the complete SS3 feature
+set and uncertainty/forecast calculations are not ported.
+
+```r
+.libPaths(c(".local/library", .libPaths()))
+library(RuSSt)
+model <- read_halibut(".local/external/iphc-2019-cw-long/original")
+fit <- fit_halibut(model)
+fit$convergence
+fit$value
+```
+
+Reproduce both engines and all comparisons with `sh scripts/halibut-full-fit.sh`.
+See [full fitting and AD evidence](docs/HALIBUT-FULL-FIT.md) and the
+[rendered report](docs/RuSSt-progress.html). Private inputs stay under `.local`.

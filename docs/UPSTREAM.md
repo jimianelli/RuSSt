@@ -46,3 +46,14 @@ CC0 reference output with provenance here. The committed test runs offline.
 The next milestone now has a separate committed fixture. See [SS3-FISHED.md](SS3-FISHED.md)
 for pinned inputs, exact source conventions, 250 comparisons at print precision,
 and next-year population labels. No general or objective parity is claimed.
+
+## ADMB numerical conventions used by the integrated halibut model
+
+ADMB 13.2 source and BSD license were inspected for the normal-CDF polynomial
+and robust-exponential definitions. The equations and derivatives are
+implemented independently in RuSSt; no ADMB library is linked. The BSD notice
+is retained in `inst/ADMB-LICENSE.txt`. Relevant pinned source:
+https://github.com/admb-project/admb/blob/admb-13.2/src/linad99/mfexpcon.cpp
+and `cumdist.cpp` / `vcumdist.cpp` in that directory. The original RuSSt code
+remains CC0; neighboring GPL model/AD implementations were read as references
+and are neither copied nor dependencies of RuSSt.

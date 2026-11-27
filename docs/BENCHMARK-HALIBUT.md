@@ -1,5 +1,8 @@
 # Private halibut workflow timings
 
+This is the historical conditional benchmark. The full native fitting workflow
+now has a separate [full-case benchmark](BENCHMARK-HALIBUT-FULL.md).
+
 Run from the repository root after staging the private case and producing its
 conditional fixture with `sh scripts/halibut-rust-fit.sh`:
 
@@ -48,8 +51,8 @@ claimed. The quadratic active-set solver is not a general nonlinear optimizer.
 
 The full 559-variable SS3 run includes population parameters and recruitment,
 selection and their observation/prior components. Its gradient meets the
-configured criterion. There is **no corresponding full native RuSSt objective
-or timing yet**. Do not divide the full SS3 time by the 114-variable Rust time
+configured criterion. This historical conditional benchmark does not time the full native fit;
+that result is now recorded in BENCHMARK-HALIBUT-FULL.md. Do not divide the full SS3 time by the 114-variable Rust time
 and report that as a full-model speedup. The native catch-conditioned Pope
 transition is the latest verified prerequisite; January initialization,
 spawning/recruitment, selection and integrated age observations remain.

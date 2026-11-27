@@ -1,5 +1,8 @@
 # Same-start estimation: conditional native fit and full SS3 reference
 
+Historical component milestone: the integrated native full fit now supersedes
+the remaining-work statements below. See [HALIBUT-FULL-FIT.md](HALIBUT-FULL-FIT.md).
+
 This increment adds **real estimation in Rust for a bounded conditional index
 model**, using the same selected starting parameters as the halibut SS3 input.
 It does **not** implement the full 559-parameter native halibut assessment.
@@ -20,8 +23,8 @@ at objective **-10.3383547682247** with reported maximum gradient **7.40e-5**,
 within the configured 1e-4 criterion. The input-control initial objective is
 61152.1648017388. No Hessian/uncertainty run is included. The five existing
 version/HCR/block/time-varying-biology warnings and forecast note are retained.
-This is a reference fit only; there is no corresponding full native result or
-full-fit speed comparison.
+The corresponding integrated native full fit and speed comparison are now
+verified separately in HALIBUT-FULL-FIT.md and BENCHMARK-HALIBUT-FULL.md.
 
 ## Conditional scientific parameterization
 
@@ -127,16 +130,15 @@ report. Cached full-reference results are accepted only if completion, gradient
 and byte-identical original inputs are verified. No private data are packaged,
 redistributed, pushed or published. No installation/download is performed.
 
-## Remaining full-estimation requirements
+## Integrated full-estimation extension
 
-`full_native_fit` remains zero for this model. Rust still needs catch-conditioned
-Pope rate solving with retained/dead biomass and caps, empirical weight and
-sex-specific January spawning/initialization, full recruitment/early deviations,
-selectivity parameterizations/blocks, time-varying Q with its priors, actual
-age-composition terms, environmental links and the rest of the objective.
-These must be ported and verified at common points before fitting all 559
-parameters or claiming a full same-start SS3/Rust comparison. The full SS3
-reference and exact source-start inventory are now available for that work.
+The population, January recruitment/initialization, empirical weights,
+selection/blocks, environmental effect, age observations and native nonlinear
+optimization required after this conditional milestone are now implemented for
+the supported configuration. The current profile records `full_native_fit=1`.
+The integrated fit estimates all 559 active entries from the original starts;
+see HALIBUT-FULL-FIT.md for common-point checks, AD validation and remaining
+unsupported model options.
 
 ## Subsequent Rust optimizer extension
 
@@ -144,4 +146,4 @@ reference and exact source-start inventory are now available for that work.
 114-parameter conditional Q/block fit is described in RUST-FITTING.md. The
 2-q results above remain the earlier comparison; the new SS3 114-parameter
 reference does not meet its reported gradient criterion and is not labeled
-converged. No full native halibut fit has been substituted.
+converged. It remains separate from the successful integrated native full fit.

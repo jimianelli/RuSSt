@@ -1,5 +1,8 @@
 # Native Rust fitting and the 114-parameter halibut Q model
 
+Historical component milestone: the integrated native full fit now supersedes
+the remaining-work statements below. See [HALIBUT-FULL-FIT.md](HALIBUT-FULL-FIT.md).
+
 The optimizer, objective, normal penalties, derivatives, Hessian construction
 and numerical linear solves now run **inside Rust**, with no R optimizer or
 linear solver in the fitting path. R supplies validated data/design arrays and
@@ -132,13 +135,10 @@ and `rust-fit.rds`. The 559-parameter full SS3 reference remains separate.
 The report renders the private case when available and explicitly marks it
 unavailable otherwise. No model input data are added to the R package or Git.
 
-## Remaining native work
+## Scope of this conditional optimizer
 
-`full_native_fit` remains zero for this halibut model. Mortality, selectivity,
-recruitment, growth and other population parameters are held fixed here.
-Full native estimation still needs catch-conditioned Pope rate solving and
-retained/dead biomass, empirical weights, sex-specific January initialization/
-recruitment, selection parameterizations, environmental effects and the actual
-composition and other objective terms, followed by a nonlinear optimizer path.
-See PACIFIC-HALIBUT.md and HALIBUT-ESTIMATION.md. The implemented Rust optimizer
-is a tested conditional fitting component, not a substitute full assessment.
+This quadratic kernel holds mortality, selection and recruitment fixed.
+The integrated native full fit is now implemented through the separate
+`read_halibut()` / `fit_halibut()` path, including native AD and all supported
+population/observation components. See HALIBUT-FULL-FIT.md. The conditional
+fit and its historical convergence evidence above retain their narrower scope.

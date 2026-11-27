@@ -9,6 +9,6 @@ Description: An experimental annual age-structured stock model implemented in
 License: CC0
 Encoding: UTF-8
 SystemRequirements: Cargo, Rust (>= 1.70), C compiler; macOS or Linux
-Suggests: testthat (>= 3.0.0)
+Suggests: testthat (>= 3.0.0), r4ss
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.0.0

@@ -1,5 +1,8 @@
 # Catch-conditioned Pope transition
 
+Historical component milestone: the integrated native full fit now supersedes
+the remaining-work statements below. See [HALIBUT-FULL-FIT.md](HALIBUT-FULL-FIT.md).
+
 `pope_step()` calculates fleet harvest fractions in native Rust from retained
 catches, abundance, natural mortality, dead selection and retained selected
 weight coefficients. This replaces imposed fishing rates in one component of
@@ -59,6 +62,6 @@ weight controls produce large mismatches (12,194 and 97.76 catch-number units).
 Private per-year results are `pope-checks.csv` beside the staged inputs.
 
 This verifies the catch-conditioned transition at fixed population inputs.
-January initialization, sex-specific spawning/recruitment, time-varying
-selection and integrated age observations remain necessary before a full
-559-parameter native halibut fit or its speed can be reported.
+Those subsequent population/selection/observation dependencies and the full
+559-entry native fit are now verified in HALIBUT-FULL-FIT.md. This component
+comparison retains its explicit imposed-state scope.

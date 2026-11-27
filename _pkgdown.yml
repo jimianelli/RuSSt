@@ -1,6 +1,10 @@
 reference:
 - title: Annual model prototype
   contents:
+  - fit_halibut
+  - read_halibut
+  - halibut_gradient
+  - halibut_objective
   - pope_step
   - fleet_step
   - annual_model
