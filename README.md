@@ -76,3 +76,8 @@ The dedicated repository is isolated from neighboring projects. Codex tools
 available in this session can list existing projects but provide no supported
 new-project registration action. This folder is ready to add through the app's
 normal project UI; no app internals were modified.
+
+A rendered [Quarto progress report](docs/RuSSt-progress.html) compares the small
+and larger benchmarks with plots, timing tables and fitted-model diagnostics.
+Its [source](docs/RuSSt-progress.qmd) refits the installed example and reads the
+committed timing baselines; render with `quarto render docs/RuSSt-progress.qmd`.

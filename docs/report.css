@@ -1,0 +1,10 @@
+:root { --bs-link-color: #176b96; }
+body { color: #263941; }
+h1, h2, h3 { color: #173d52; }
+.subtitle { color: #526872; }
+#quarto-content { max-width: 1280px; }
+.quarto-title-block { border-bottom: 3px solid #176b96; padding-bottom: 1rem; margin-bottom: 1.7rem; }
+.table { font-variant-numeric: tabular-nums; font-size: .92rem; }
+figure { margin-top: 1.5rem; margin-bottom: 2rem; }
+figcaption, .table-caption { color: #52636c; line-height: 1.5; }
+pre { border-left: 3px solid #9bbcc9; }

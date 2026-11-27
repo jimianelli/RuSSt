@@ -1,0 +1,316 @@
+---
+title: "RuSSt: model progress and speed comparison"
+subtitle: "100-year recruitment model · verified against pinned ADMB/SS3"
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    theme: cosmo
+    embed-resources: true
+    code-fold: true
+    code-tools: true
+    fig-format: png
+    fig-dpi: 160
+    css: report.css
+execute:
+  echo: false
+  error: false
+  warning: true
+  message: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+root <- normalizePath(if (file.exists("../DESCRIPTION")) ".." else ".")
+path <- function(...) file.path(root, ...)
+.libPaths(c(path(".local", "library"), .libPaths()))
+library(RuSSt)
+library(ggplot2)
+read <- function(...) utils::read.csv(path(...), check.names = FALSE)
+large <- read("docs", "benchmarks", "recruitment", "summary.csv")
+small <- read("docs", "benchmarks", "noisy-fit", "summary.csv")
+raw <- read("docs", "benchmarks", "recruitment", "raw.csv")
+# Recompute summary statistics from frozen batch timings before displaying them.
+for (task in large$task) {
+  v <- raw$seconds_per_call[raw$task == task] * 1000
+  stopifnot(length(v) == 5L,
+    abs(median(v) - large$median_ms[large$task == task]) < 1e-8)
+}
+example <- new.env(parent = globalenv())
+invisible(capture.output(sys.source(path("inst", "examples", "recruitment.R"), envir = example)))
+fit <- example$fit
+d <- example$data
+ss3 <- read("inst", "extdata", "ss3-recruitment-fit", "reference.csv")
+obs <- read("inst", "extdata", "ss3-recruitment-fit", "observations.csv")
+stopifnot(fit$convergence == 0L, length(fit$par) == 101L, nrow(ss3) == 505L)
+value <- function(task, table = large) table$median_ms[match(task, table$task)]
+ratio <- value("fresh_SS3_process_fit") / value("fresh_R_process_analytic_fit")
+gain <- value("resident_R_fit_finite_difference") / value("resident_R_fit_analytic")
+parameter_values <- c(fit$par[1:2], fit$deviations, fit$value)
+stopifnot(all(abs(parameter_values - ss3$value[1:103]) <= ss3$tolerance[1:103]))
+get_ss3 <- function(metric) ss3$value[ss3$metric == metric]
+blue <- "#176B96"
+orange <- "#B75B16"
+engine_colors <- c("RuSSt / R" = blue, "ADMB / SS3" = orange)
+theme_set(theme_minimal(base_size = 12) + theme(
+  panel.grid.minor = element_blank(), legend.position = "bottom",
+  plot.title.position = "plot", strip.text = element_text(face = "bold"),
+  plot.margin = margin(12, 22, 12, 12)))
+fmt <- function(x) formatC(x, digits = 3, format = "fg", flag = "#")
+```
+
+The larger implementation now fits **101 independent coordinates** over
+**100 years and 41 ages**, with annual recruitment deviations, bias adjustment
+and a native reverse gradient. On the recorded machine, a fresh Rscript process
+and RuSSt fit took **`r round(value("fresh_R_process_analytic_fit"))` ms**, compared
+with **`r round(value("fresh_SS3_process_fit"))` ms** for a fresh ADMB/SS3 fit and
+report writing: about **`r round(ratio, 1)` times less elapsed time**.
+
+::: {.callout-note title="What this result covers"}
+This is a verified annual model slice, not a full SS3 replacement. Both engines
+fit the same synthetic catch/index data with fixed biology, fishing mortality,
+steepness, recruitment SD and bias weights. Their optimizers and stopping rules
+differ. There is no isolated ADMB computational-kernel benchmark here.
+:::
+
+## What has been implemented
+
+The Rust core handles survival, the plus group, Baranov catch, selected biomass
+index, timed spawning biomass, Beverton–Holt recruitment and spawning-year log
+deviations. Deviations affect recruitment entering the **following January**.
+A quadratic recruitment penalty and explicit bias weights follow the pinned
+SS3 conventions. `fit_recruitment()` estimates R0, q and zero-sum deviations
+using native reverse sensitivities and R's BFGS optimizer.
+
+```{r}
+#| label: tbl-workloads
+#| tbl-cap: "The two recorded workloads. The larger case changes both model size and derivative method; these are not a controlled scaling experiment."
+knitr::kable(data.frame(
+  Workload = c("Earlier noisy shared fit", "Larger recruitment fit"),
+  Years = c(11, 100), Ages = c(41, 41),
+  `Independent coordinates` = c(2, 101),
+  `RuSSt derivatives` = c("Finite differences", "Native reverse gradient"),
+  check.names = FALSE))
+```
+
+Both cases have one stock, fishing fleet and biomass index, one sex/area/annual
+season, and complete positive observations. The larger fit has 100 deviations
+with one sum-zero constraint, plus log-R0 and log-q. SS3 reports 102 parameters
+in its constrained devvector representation; RuSSt uses 101 independent basis
+coordinates. Late deviations depend strongly on the penalty and constraint.
+This is joint penalized estimation, not random-effect integration.
+
+## Speed: fresh processes
+
+@fig-process compares complete fresh-process workflows. The earlier small
+example was dominated by R startup; the larger fit benefits from the new
+native gradient. A warmup precedes each task, so filesystem caches are warm,
+but each point still represents a newly launched process.
+
+```{r}
+#| label: fig-process
+#| fig-cap: "Fresh-process fits: points are medians, horizontal lines span the interquartile range. The logarithmic time axis accommodates both workloads. SS3 includes report writing; R includes startup, package loading and data loading."
+#| fig-alt: "In the 11-year case R takes 101 milliseconds and SS3 56. In the 100-year case R takes 107 milliseconds and SS3 1938."
+#| fig-width: 9
+#| fig-height: 4.8
+fresh <- rbind(
+  transform(small[match(c("fresh_R_process_native_fit", "fresh_SS3_process_fit"), small$task), ], workload = "11 years / 2 fitted coordinates"),
+  transform(large[match(c("fresh_R_process_analytic_fit", "fresh_SS3_process_fit"), large$task), ], workload = "100 years / 101 fitted coordinates"))
+fresh$workload <- factor(fresh$workload, levels = c("11 years / 2 fitted coordinates", "100 years / 101 fitted coordinates"))
+fresh$engine <- rep(c("RuSSt / R", "ADMB / SS3"), 2)
+fresh$engine <- factor(fresh$engine, levels = c("ADMB / SS3", "RuSSt / R"))
+ggplot(fresh, aes(x = median_ms, y = engine, color = engine)) +
+  geom_segment(aes(x = q25_ms, xend = q75_ms, yend = engine), linewidth = 1.5) +
+  geom_point(size = 3.6) +
+  geom_text(aes(label = paste0(round(median_ms), " ms")), nudge_y = .23, size = 3.8, show.legend = FALSE) +
+  facet_wrap(~workload, ncol = 1) +
+  scale_color_manual(values = engine_colors) +
+  scale_x_log10(breaks = c(30, 100, 300, 1000, 3000), limits = c(25, 3500)) +
+  labs(x = "Elapsed milliseconds per complete fit (log scale)", y = NULL) +
+  theme(legend.position = "none")
+```
+
+For the small case, fresh SS3 was about
+`r round(value("fresh_R_process_native_fit", small) / value("fresh_SS3_process_fit", small), 1)`
+times faster. For the larger case, fresh RuSSt was about `r round(ratio, 1)` times
+faster. The larger-model result should not be extrapolated to complete SS3
+assessments, growth/length models, multiple fleets or uncertainty calculations.
+
+## Where the larger-model time goes
+
+The strongest controlled fit comparison uses **the same Rust model, R wrapper,
+sum-zero basis, BFGS and stopping configuration**, changing only how derivatives
+are obtained. Native reverse gradients reduce fit time by about
+**`r round(gain)` fold** in this recorded case. Reverse propagation avoids
+re-running the entire model separately for every fitted coordinate.
+
+```{r}
+#| label: fig-derivatives
+#| fig-cap: "Same larger-model fit in a resident R session. Dots show each of five batch timings; diamonds show medians. This comparison isolates derivative strategy more closely than the R-versus-SS3 workflow comparison."
+#| fig-alt: "Native reverse-gradient fits take about 23 milliseconds, while finite-difference fits take about 1562 milliseconds."
+#| fig-width: 9
+#| fig-height: 3.2
+methods <- raw[raw$task %in% c("resident_R_fit_analytic", "resident_R_fit_finite_difference"), ]
+methods$method <- ifelse(methods$task == "resident_R_fit_analytic", "Native reverse gradient", "Finite differences")
+methods$ms <- methods$seconds_per_call * 1000
+centers <- aggregate(ms ~ method, methods, median)
+ggplot(methods, aes(x = ms, y = method)) +
+  geom_point(color = "#778892", size = 2.5, alpha = .6) +
+  geom_point(data = centers, color = blue, shape = 18, size = 5) +
+  geom_text(data = centers, aes(label = paste0(round(ms), " ms")), nudge_y = .22, size = 3.8) +
+  scale_x_log10(breaks = c(10, 30, 100, 300, 1000, 3000), limits = c(10, 3000)) +
+  labs(x = "Elapsed milliseconds per fit (log scale)", y = NULL)
+```
+
+```{r}
+#| label: tbl-speeds
+#| tbl-cap: "All larger-model timings. IQR is the middle half of five batch measurements; times are milliseconds per operation. Rows have different scopes and should not be treated as interchangeable kernel measurements."
+labels <- c(
+  fresh_R_process_analytic_fit = "Fresh Rscript + native-gradient fit",
+  fresh_SS3_process_fit = "Fresh ADMB/SS3 + fit + reports",
+  fresh_SS3_process_fixed = "Fresh ADMB/SS3 + fixed evaluation + reports",
+  installed_R_native_evaluation = "Installed R API: model + objective",
+  installed_R_native_gradient = "Installed R API: gradient (includes validation/model work)",
+  resident_R_fit_analytic = "Resident R: native-gradient fit",
+  resident_R_fit_finite_difference = "Resident R: finite-difference fit",
+  rust_core_evaluation = "Rust core: model + objective",
+  rust_core_evaluation_and_gradient = "Rust core: model + objective + gradient")
+order <- c("fresh_R_process_analytic_fit", "fresh_SS3_process_fit", "resident_R_fit_analytic",
+  "resident_R_fit_finite_difference", "fresh_SS3_process_fixed", "installed_R_native_evaluation",
+  "installed_R_native_gradient", "rust_core_evaluation", "rust_core_evaluation_and_gradient")
+x <- large[match(order, large$task), ]
+knitr::kable(data.frame(
+  Operation = unname(labels[x$task]), `Median ms` = fmt(x$median_ms),
+  `IQR ms` = paste(fmt(x$q25_ms), "–", fmt(x$q75_ms)), check.names = FALSE), align = c("l", "r", "r"))
+```
+
+The installed R API includes validation, `.C` copies, allocations and conversion
+to returned matrices. Its gradient path currently also repeats model work for
+validation. The Rust core loop excludes those R costs, but still allocates full
+model diagnostics. **No equivalent in-process ADMB loop was measured.** Build,
+installation and input-copy time are excluded. Fresh-process completion and
+objective checks are included. Native fitting used 73 objective and 65 gradient
+calls. Millisecond timer resolution and machine load limit precision.
+
+## Do the engines fit the same model?
+
+The source fixtures compare **9,001 fixed-replay values** and **505 shared-fit /
+common-point values**. Fixed-replay quantities include all 41 start-of-year
+numbers and catch-at-age removals for every year, plus biomass, recruitment and
+likelihood components. The fitted comparison evaluates predictions/losses at
+the same unrounded SS3 parameter point so optimizer stopping differences do not
+masquerade as model differences.
+
+```{r}
+#| label: tbl-agreement
+#| tbl-cap: "Agreement of the fitted optima. Deviations are log-scale spawning-year effects. Small optimizer differences are separate from the six-significant-digit SS3 report bounds used for common-point predictions."
+agreement <- data.frame(
+  Quantity = c("log R0", "log q", "Penalized objective", "Maximum absolute deviation difference"),
+  RuSSt = c(sprintf("%.10f", fit$par[1]), sprintf("%.10f", fit$par[2]), sprintf("%.10f", fit$value), "—"),
+  `ADMB / SS3` = c(sprintf("%.10f", get_ss3("log_r0")), sprintf("%.10f", get_ss3("log_q")), sprintf("%.10f", get_ss3("fitted_objective")), "—"),
+  `Absolute difference` = formatC(c(abs(fit$par[1:2] - ss3$value[1:2]), abs(fit$value - get_ss3("fitted_objective")), max(abs(fit$deviations - get_ss3("deviation")))), format = "e", digits = 2),
+  `Allowed tolerance` = c("1e-5", "1e-5", "1e-8", "1e-5"), check.names = FALSE)
+knitr::kable(agreement, align = c("l", "r", "r", "r", "r"))
+```
+
+SS3 achieved a reported maximum gradient of 8.33e-5 against its configured
+1e-4 criterion. RuSSt uses BFGS relative tolerance 1e-12 and reaches a projected
+gradient below 1e-4. These stopping rules and parameter mappings differ. Bounds
+are inactive at the compared solution. Two native starting pairs reach this
+solution; that does not establish global uniqueness. There is no executable
+SS3 gradient-parity claim. Native derivatives are checked against centered
+differences of both the Rust objective and an independent R objective.
+
+```{r}
+#| label: fig-predictions
+#| fig-cap: "Synthetic observations and fitted predictions. Nearly overlapping Rust and SS3 curves are consistent with the numerical checks; the plot alone cannot establish parity. The index uses the fixture's q scaling."
+#| fig-alt: "Catch and biomass-index observations vary over 100 years. Rust and SS3 fitted prediction lines nearly coincide in both panels."
+#| fig-width: 9
+#| fig-height: 6
+predictions <- rbind(
+  data.frame(year = 2000:2099, quantity = "Catch biomass (tonnes)", observed = obs$catch_observed, Rust = fit$prediction$catch, SS3 = get_ss3("catch")),
+  data.frame(year = 2000:2099, quantity = "Selected biomass index", observed = obs$index_observed, Rust = fit$prediction$index, SS3 = get_ss3("index")))
+ggplot(predictions, aes(x = year)) +
+  geom_point(aes(y = observed), color = "#737B80", alpha = .6, size = 1.3) +
+  geom_line(aes(y = Rust, color = "RuSSt / R", linetype = "RuSSt / R"), linewidth = .7) +
+  geom_line(aes(y = SS3, color = "ADMB / SS3", linetype = "ADMB / SS3"), linewidth = .7) +
+  facet_wrap(~quantity, ncol = 1, scales = "free_y") +
+  scale_color_manual(values = engine_colors) +
+  scale_linetype_manual(values = c("RuSSt / R" = "solid", "ADMB / SS3" = "longdash")) +
+  labs(x = "Year", y = NULL, color = NULL, linetype = NULL)
+```
+
+```{r}
+#| label: fig-deviations
+#| fig-cap: "First 30 spawning-year recruitment deviations. Both fitted series overlap; the gray generating values need not be recovered by a penalized fit to perturbed observations. Bias weights and sigmaR are held fixed."
+#| fig-alt: "Generating recruitment deviations fluctuate more strongly than the fitted deviations. Rust and SS3 fitted deviations overlap."
+#| fig-width: 9
+#| fig-height: 3.6
+recruitment <- data.frame(year = 2000:2099, generating = obs$generating_deviation,
+  Rust = fit$deviations, SS3 = get_ss3("deviation"))
+recruitment <- recruitment[recruitment$year < 2030, ]
+ggplot(recruitment, aes(x = year)) +
+  geom_hline(yintercept = 0, color = "#AAB3B8") +
+  geom_line(aes(y = generating), color = "#939A9F", linewidth = .7) +
+  geom_point(aes(y = generating), color = "#939A9F", size = 1.6) +
+  geom_line(aes(y = Rust, color = "RuSSt / R", linetype = "RuSSt / R"), linewidth = .8) +
+  geom_line(aes(y = SS3, color = "ADMB / SS3", linetype = "ADMB / SS3"), linewidth = .8) +
+  scale_color_manual(values = engine_colors) +
+  scale_linetype_manual(values = c("RuSSt / R" = "solid", "ADMB / SS3" = "longdash")) +
+  labs(x = "Spawning year (settlement follows in January)", y = "Log recruitment deviation", color = NULL, linetype = NULL)
+```
+
+## Verification and next development
+
+The checkpoint has **6 Rust tests and 358 R expectations passing** without test
+warnings or skips. The installed-package example and both pinned executable
+replays pass. The source-package check has no errors or notes and one existing
+warning about linked Rust runtime termination symbols. Linux/Windows have not
+been verified. The full pkgdown configuration check requires a hosted URL,
+which this local-only project has not configured.
+
+SS3 warns that the prescribed bias adjustment exceeds its empirical
+RMSE/sigmaR diagnostic in this synthetic fitted case. Both engines retain the
+same fixed weights; neither estimates a separate bias ramp. No uncertainty or
+forecast run is included.
+
+The next model milestones are independent fleet/survey timing and selectivity,
+multiple fleets with combined mortality and fleet-specific removals, and age
+observations in the annual estimation objective. Growth/length models,
+multiple seasons/sexes/areas, reference points and forecasting remain later
+work. Each extension needs its own commensurate executable fixture.
+
+## Data, provenance and reproduction
+
+Recorded benchmarks are from **26 November 2026**, on an **Apple M4 Max**,
+macOS arm64, R 4.6.1 and Rust 1.94.0 (release build), against official
+**SS3 v3.30.26 / ADMB 13.2**, pinned binary SHA256
+`83a050471a31dbab94be8bf407a7417e58bfddc583dfce0746759cfdc1e81bd2`.
+The small case has seven batches; the larger case has five. This report reads
+frozen benchmark CSVs and refits the installed package example, but **does not
+rerun benchmarks during rendering**. Refitting prevents stale fitted-model
+plots; speed figures remain a dated, reproducible baseline.
+
+From the repository root:
+
+```{.bash}
+sh scripts/check.sh
+sh scripts/ss3-recruitment.sh
+sh scripts/ss3-recruitment-fit.sh
+sh scripts/benchmark-recruitment.sh
+quarto render docs/RuSSt-progress.qmd
+```
+
+New benchmark runs write `.local/benchmark-recruitment`; they do not silently
+overwrite the committed `docs/benchmarks/recruitment` baseline. Updating the
+report's baseline is an explicit review step. Rendering needs the locally
+installed RuSSt package plus existing Quarto, knitr and ggplot2; it downloads
+nothing and starts no SS3 process. The HTML embeds its figures and styling.
+
+Source evidence: [model and recruitment comparison](SS3-RECRUITMENT.md),
+[timing methods](BENCHMARK-RECRUITMENT.md), [earlier noisy fit](SS3-NOISY-FIT.md),
+[roadmap](ROADMAP.md), and [upstream/license](UPSTREAM.md). Full batch timings
+and environments are in `docs/benchmarks/` in the repository. The scientific
+implementation checkpoint is `eae3227`; this report is a separate documentation
+increment. No remote publishing is required.

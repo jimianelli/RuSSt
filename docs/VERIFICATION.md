@@ -129,3 +129,14 @@ symbol warning, and 0 notes. Logs: `.local/recruitment-check-final.log`,
 `.local/package-check/RuSSt.Rcheck/00check.log`. This warning still prevents a
 CRAN-readiness claim. Linux/Windows and isolated ADMB gradients/kernels have not
 been verified. No system installs, remotes, pushes or publishing occurred.
+
+## Quarto progress report
+
+`RuSSt-progress.qmd` renders to a standalone HTML with four embedded PNG plots
+and three comparison tables. Rendering refits the installed 101-coordinate
+example, checks its estimates/objective against the pinned reference and
+recomputes larger-workload medians from frozen batch timings. Rendering does
+not rerun or silently update performance baselines. Figures were visually
+reviewed; embedded image alt text, table counts and internal cross-reference
+targets were checked. Source: `RuSSt-progress.qmd`; render log:
+`.local/quarto-progress-render.log`. No model code or benchmark timings changed.
