@@ -85,3 +85,9 @@ committed timing baselines; render with `quarto render docs/RuSSt-progress.qmd`.
 Survey time and age selection can now be independent of spawning and fishing,
 using `index_timing` and `index_selectivity`; see [survey evidence](docs/SS3-SURVEY.md).
 The Quarto report includes the effect on predicted indices.
+
+The local [Pacific halibut case](docs/PACIFIC-HALIBUT.md) now runs the actual
+2019 coastwide-long inputs with pinned SS3 and tests native two-sex/five-fleet
+Pope transitions through `fleet_step()`. Run `sh scripts/halibut-test.sh` with
+the authorized private source bundle present. This verifies population/removal
+components, not a full native assessment fit.

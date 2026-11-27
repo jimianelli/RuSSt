@@ -1,93 +1,155 @@
-# Pacific halibut external assessment test candidate
+# Pacific halibut: configured local component regression
 
-Status: sources found; **not yet an executable RuSSt regression test**. No
-halibut fit, SS3 run, parity result or performance comparison is claimed.
-The source catalogue is `external-cases/pacific-halibut.csv` beside this file.
-It contains URLs/identifiers only, not copied assessment inputs or observations.
+The older model on Jim's laptop is now an executable RuSSt external test.
+It is **IPHC's 2019 coastwide-long assessment**, with original data covering
+1888–2019, two sexes, five catch fleets and one survey, one area/annual season,
+ages 0:30 with a plus group, January spawning and empirical time-varying weights.
+Original archived output identifies SS3 **3.30.14.05 / ADMB 12.0**.
 
-## Official inputs found
+Jim confirmed permission and instructed RuSSt to handle this local set. The
+inputs stay private under ignored `.local/`; this checkpoint does not assert
+redistribution rights or put the input data into the R package. Originals on
+OneDrive are never edited. The earlier 2025 public-PDF search is superseded for
+this regression; the URL catalogue remains as provenance for that search.
 
-The [IPHC stock-assessment page](https://www.iphc.int/research/stock-assessment/)
-provides four 2025 SS3 data listings, released 19 December 2025:
+## Location and reproducible configuration
 
-| Document | Model | Official listing |
-|---|---|---|
-| IPHC-2026-SA-03 | Areas-as-fleets, long series | [PDF](https://www.iphc.int/uploads/2025/12/IPHC-2026-SA-03.pdf) |
-| IPHC-2026-SA-04 | Areas-as-fleets, short series | [PDF](https://www.iphc.int/uploads/2025/12/IPHC-2026-SA-04.pdf) |
-| IPHC-2026-SA-05 | Coastwide, long series | [PDF](https://www.iphc.int/uploads/2025/12/IPHC-2026-SA-05.pdf) |
-| IPHC-2026-SA-06 | Coastwide, short series | [PDF](https://www.iphc.int/uploads/2025/12/IPHC-2026-SA-06.pdf) |
+Source folder:
 
-Selected first candidate: **coastwide short-series (SA-06)**, to avoid the
-additional areas-as-fleets structure and longer historical span initially.
-The published global setup lists 1992–2025, one annual season, January spawning,
-two sexes, accumulator age 30 (ages 0:30), one area and seven fleet records.
-Six are catch fleets; one is a survey. Catch biomass units are thousands of
-pounds, not metric tonnes. These are catalogue/compatibility facts from the
-PDF, not results from running an assessment.
+`/Users/jim/Library/CloudStorage/OneDrive-Personal/ABM/IPHC Stock Assessments Dec 2019/coastwide long`
 
-## Explicit blockers
+Nine original files are copied with byte-for-byte verification to
+`.local/external/iphc-2019-cw-long/original/`:
+`starter.ss`, `halibut.dat`, `halibut.ctl`, `forecast.ss`, `wtatage.ss`, `ss.par`,
+`Report.sso`, `control.ss_new`, and `data.ss_new`. A private `manifest.json`
+records source paths, sizes and SHA256 hashes. Re-staging rejects a changed
+source rather than silently overwriting the pinned original copy. No old
+executables are run or copied.
 
-1. The IPHC source page asks users to obtain permission for analysis. Its exact
-   relevant phrase is: "for permission to use them for any analysis."
-   Confirmation of existing permission has been requested from Jim; it has not
-   been assumed. No Secretariat message has been sent. Local use permission
-   does not automatically establish permission to redistribute inputs or
-   derived regression data, so keep those outside package/commits until scope
-   is known. IPHC inputs are not covered by this project's CC0 declaration or
-   by the SS3 source-code license.
-2. The verified SA-06 link is a 35-page PDF data listing, not a runnable bundle.
-   No control section was found in that listing. A complete machine-readable
-   model still needs its actual data, control, starter, forecast, empirical
-   weight-at-age and any other referenced files, plus the intended SS3 version
-   and parameter-start convention. Do not invent a control file or reconstruct
-   missing scientific settings from RuSSt's synthetic examples. No complete
-   runnable bundle was located in the searched official page/repositories.
-3. RuSSt currently supports one sex/aggregate population and one fishing fleet.
-   BH spawning must be interior to the year; this model lists January spawning.
-   Real input compatibility also requires checking retention/discard treatment,
-   time-varying sex-specific biology, compositions, fishing-mortality method,
-   catch conditioning, initialization and survey units against the actual
-   control file. Those choices cannot be established from the data header.
+`profile-halibut.R` reads the actual data and control files with installed
+r4ss 1.44.0 and verifies the expected dimensions and method. It writes private
+`configuration.csv` and `fleets.csv`. The five catch fleets are Commercial,
+Discards, Non_directed_discards, Recreational and Subsistence; the sixth fleet
+is Survey. Catch biomass units in the input are thousands of pounds, not
+metric tonnes. The numerical replay below compares abundance/removal numbers,
+not biomass; it does not assume an undocumented weight-unit conversion.
 
-The public PDF text extraction also joins page-boundary records and numeric
-composition entries. It must not be treated as a validated `data.ss` conversion.
-There is no PDF-to-SS3 extraction or assessment-data analysis in this checkpoint.
-The upstream SS3 test-models tree at commit
-236171c9bc084a4e380731ca446fc9220f5c8a46 contains no halibut-named case; it does
-not supply a verified CC0 substitute for the IPHC assessment inputs.
+From the repository root, after installation:
 
-## Concrete test sequence once the model and permission are available
+```sh
+sh scripts/check.sh
+sh scripts/halibut-test.sh
+# Optional source-folder override for another copy of this same model:
+sh scripts/halibut-test.sh --source '/path/to/coastwide long'
+```
 
-1. Keep an untouched private upstream copy under ignored
-   `.local/external/iphc-2025-cw-short/original/`. Record SHA256 for every input,
-   source/version, permission scope and official run instructions. Stage any
-   executable runs in a separate directory; never overwrite upstream inputs.
-2. Read the machine-readable files with the already available r4ss package,
-   list all referenced files/features, and check dimensions, age/sex/fleet IDs,
-   units, zero/missing data and timing. Preserve the thousands-of-pounds catch
-   units explicitly. A metadata/import check is not a numerical parity test.
-3. Run the intended official SS3 version at supplied parameter values first,
-   with no estimation/Hessian. Use the pinned v3.30.26 executable only if format
-   and source conventions are confirmed compatible. Reject stale reports and
-   require completion/version markers, not just exit status. Document every
-   necessary version adaptation in a separate working copy.
-4. For a bounded native comparison, extract a single year's **actual** starting
-   numbers, sex/fleet-specific F, M, selectivity and weights from that run. Add
-   multi-fleet and sex support before comparing combined Z, survival and
-   fleet/age removals. Initialize from the same supplied state rather than
-   substituting unfished equilibrium. Keep an independent R oracle and controls
-   for pounds/tonnes, fleet aggregation, sex fractions, age labels and timing.
-   Any report-derived vectors remain subject to the permitted reuse scope.
-5. Add spawning/recruitment, observation components and finally estimation in
-   separate milestones. January timing, growth, sex structure, retention and
-   composition handling need explicit support or a documented limited test.
-   Do not collapse six fleets/two sexes or discard observations and call it
-   the halibut assessment. Do not label a fabricated halibut-like model as the
-   requested real-data test. Do not claim full model or speed parity from a
-   component replay.
+The external test requires the private source folder, the installed RuSSt and
+r4ss packages, Python3, and the existing pinned SS3 executable. It installs or
+downloads nothing. It is not a default package-test skip masquerading as halibut
+coverage: the explicit runner must successfully stage, profile, execute and
+compare the model. Synthetic two-group/multi-fleet tests run in the normal
+package suite, including an agreement check with the prior one-fleet model.
 
-Acceptance for the first numerical regression: actual source/version/hash
-manifest, a reproducible successful reference run, matching native/R/executable
-state and units, row-specific print-precision tolerances, mismatch controls and
-an explicit supported-component list. Until these exist, retain this candidate
-as pending rather than adding a skipped or fabricated passing assessment test.
+## Successful official executable run
+
+The five actual input files are copied to a separate `run-v3.30.26/` directory.
+The original starter selects control-file initial values, not `ss.par`. The
+pinned official SS3 v3.30.26 executable is run with `-nohess -stopph 0`, without
+changing a scientific input. Old Report.sso is removed and completion/version
+markers are mandatory. The binary hash is checked against the existing
+ss3-binary-sha256.txt manifest.
+
+This succeeded, objective **61152.164802** at the supplied initial values.
+It is **not** an optimized 2019 assessment reproduction or a claim that version
+3.30.26 matches the archived 3.30.14 fitted result. The scientific reference for
+this component regression is the new, pinned-executable fixed-input run.
+Forecasts/benchmarks in the copied source remain enabled; no claim is made
+that Rust reproduces them.
+
+Seven warnings are preserved in the private run: deprecated ALK tolerance
+adjustment, legacy HCR-anchor default adjustment, depletion/HCR-anchor basis
+mismatch, blocks ending in endyr, legacy treatment of time-varying biology in
+benchmarks, and main/early recruitment-bias diagnostics. The note concerns
+forecast-year specifications. These are not suppressed or represented as
+proof of full cross-version assessment equivalence.
+
+## Native configuration added for this model
+
+The control file uses **F_Method=1 (Pope's approximation)**. Treating its fleet
+rates as instantaneous Baranov F would be wrong. New installed R entry point
+`fleet_step(numbers, natural_mortality, fishing_rates, recruitment, method)`
+calls a native Rust implementation supporting:
+
+* Arbitrary group-by-age initial state (the case uses two sexes), separate
+  mortality per sex/age, multiple fleets and an explicit plus group.
+* `method="pope"`: rates are dead midyear harvest fractions H. Catch is
+  N*exp(-M/2)*H by fleet; survivors are N*exp(-M)*(1-sum(H)); effective annual
+  Z is M-log(1-sum(H)). Recruitment per sex is supplied for next January.
+* `method="baranov"`: rates are dead instantaneous F, total Z=M+sum(F),
+  fleet-specific Baranov catch, continuous survival and the same ageing.
+
+No movement/sex change, catch-conditioned rate solution, recruitment prediction,
+retention fitting, growth fitting, harvest cap/crash penalty, spawning or
+likelihood is hidden in this entry point. Pope total harvest must be <1.
+Existing `annual_model()`/fitting defaults and analytic scope are unchanged.
+The shared-library registration and Cargo source dependencies include the new
+Rust module, so edits trigger rebuilding.
+
+Pinned source conventions at commit
+25bab0242fe1ac044db2bd7eb08f7f3613016ad9:
+`SS_popdyn.tpl:1315–1408` calculates Pope catches from natural-mortality midyear
+numbers, subtracts dead removals and converts survival to effective Z.
+`SS_write_report.tpl:3312–3353` shows that F_AT_AGE is encounter selection, not
+necessarily dead mortality. We therefore take the explicitly labeled **Fdead**
+rows from AGE_SELEX. Neither rates nor catches are inferred from the expected
+catch values. All summed harvest-fraction upper bounds stay below .8-1e-6,
+so the source's .8 harvest cap/posfun is inactive in this comparison.
+
+## Actual numerical regression
+
+The native state is initialized once from the new SS3 run's actual 1888
+start numbers, not virgin equilibrium. It then advances **131 chained annual
+transitions, 1888–2018**, ending with January 2019 numbers. Each year imports
+sex/age-specific M, five fleet Fdead vectors, and next-January recruits from
+that run. The native state is not reset to SS3 numbers every year.
+
+**56,592 comparisons pass**, comprising each year's 310 sex/age/fleet dead
+removals, 62 effective Z values, and 60 next-start values for ages 1:30.
+Supplied age-0 recruits are deliberately excluded from parity counts. The
+2019 fishing year and forecast trajectories are not included. Separate
+vectorized R calculations also agree with each Rust transition.
+
+All reference inputs/outputs are printed to six significant digits. Bounds
+therefore propagate the individual half-last-digit uncertainty of initial N,
+annual M/H and supplied recruits through the full chain, using monotonic
+lower/upper formulas, then add the expected output's print bound. Comparing
+against output rounding alone would ignore rounded inputs; no arbitrary
+relative tolerance replaces this propagation. The largest fraction of the
+propagated bound used is **0.891214**. The comparison CSV preserves per-year,
+per-component counts, maximum errors, bound fractions and failures.
+
+Five negative controls fail the same catch bounds as intended: using Baranov
+instead of Pope, omitting a fleet, swapping sexes, multiplying abundance units
+by 1000, and shifting age labels. These use the 2018 transition and the actual
+five-fleet input, not a fabricated halibut-like population.
+
+Outputs are private: `component-comparison.csv`, `negative-controls.csv`,
+configuration/fleet tables, source manifest and complete SS3 outputs beneath
+`.local/external/iphc-2019-cw-long/`.
+
+## What remains before a full native halibut assessment
+
+This is a real-input population/removal regression, **not a native full model
+fit or objective comparison**. SS3 still provides time-varying biology,
+selectivity, solved fleet rates and recruitment. Rust does not yet reproduce
+January spawning/BH initialization, early deviations, sex-specific biological
+parameterizations, catch-conditioned rate solving and caps, survey likelihoods,
+age compositions, priors, optimization or uncertainty for this case. Retention
+and discard mortality are represented only by supplied dead-rate vectors;
+retained biomass/encounters/live releases are not independently predicted.
+
+Next implementation priorities are Pope rate solving from retained catch and
+vulnerable biomass, retained/dead fleet distinctions and empirical weight
+handling, followed by sex-specific January spawning/recruitment and the actual
+observation components. Each should add fixed-parameter checks before a full
+fit is claimed. The input profile deliberately records `full_native_fit=0`.

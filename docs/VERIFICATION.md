@@ -150,3 +150,28 @@ comparisons and a high-precision objective check. Full source-package check:
 `.local/survey-check-final.log`, `.local/survey-replay-final.log`,
 `.local/survey-package-check.log`. Quarto report now includes a fifth plot and
 fourth table; its timing baselines are unchanged. See SS3-SURVEY.md.
+
+## Actual local Pacific halibut case
+
+Jim confirmed use of the older laptop model. The IPHC 2019 coastwide-long
+inputs are staged privately, hashed and profiled with r4ss; pinned SS3 runs
+them at control-file initial values without estimation. New native
+`fleet_step()` supports explicit two-sex/multi-fleet Pope and Baranov steps.
+A chained 131-year Pope replay passes 56,592 comparisons using propagated
+input/output print bounds and five mismatch controls. Recruitment, M and
+dead harvest rates are imposed; no full native assessment fit is claimed.
+See PACIFIC-HALIBUT.md and `sh scripts/halibut-test.sh`.
+
+Latest installed suite: 9 Rust tests and 413 R expectations pass, no test
+warnings/skips. Source package check has 0 errors, 1 existing Rust runtime
+termination-symbol warning, 0 notes. The added module has explicit portable
+Makefile dependencies; no GNU wildcard warning remains. Logs:
+`.local/halibut-check-final.log`, `.local/halibut-test-final.log`,
+`.local/halibut-package-check-final.log`. An inactive stale install lock was
+archived inside `.local/` before the successful final install.
+
+Quarto now has six embedded plots and five tables, including the actual local
+halibut trajectory. Rendering reruns the native comparison if the private
+reference output exists; otherwise it explicitly identifies the missing case.
+The report and source-data permissions are local; no inputs were redistributed
+or placed in the package. All original model files remain unchanged.

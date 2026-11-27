@@ -1,6 +1,7 @@
 reference:
 - title: Annual model prototype
   contents:
+  - fleet_step
   - annual_model
   - annual_gradient
   - fit_annual

@@ -76,3 +76,10 @@ supplied deviations without centering; `fit_recruitment()` uses a zero-sum
 basis and native reverse derivatives for joint penalized fitting. See
 SS3-RECRUITMENT.md for exact supported inputs, source conventions, executable
 checks and estimation limits. This does not implement random-effect integration.
+
+A separate `fleet_step()` entry point accepts an explicit group-by-age state,
+M by group/age and rates by group/age/fleet. It supports continuous Baranov
+fishing and Pope midyear dead harvest fractions, imposed next-January recruits
+and the plus group. It does not alter the single-fleet annual-model contract
+or solve rates/recruitment/likelihoods. See PACIFIC-HALIBUT.md for the real-input
+case and its explicit remaining requirements.

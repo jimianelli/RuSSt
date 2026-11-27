@@ -1,5 +1,7 @@
 # RuSSt 0.0.1
 
+* `fleet_step()` advances explicit multi-group, multi-fleet populations using Pope or Baranov fishing, supplied recruitment and a plus group. A private local IPHC 2019 halibut case supplies an actual chained population/removal regression.
+
 * `annual_model()` accepts independent `index_timing` and `index_selectivity`; native recruitment gradients use the separate survey inputs, preserving original defaults. A 100-year pinned SS3 fixture verifies the extension.
 
 * `annual_model()` supports explicit Beverton-Holt log recruitment deviations, bias weights and fixed-sigma recruitment penalties, checked against a 100-year SS3 replay.

@@ -329,9 +329,89 @@ and 1 are independent-R/native checks, not executable boundary fixtures.
 Details and reproduction commands are in [the survey evidence](SS3-SURVEY.md).
 No new survey fit or speed measurement is claimed by this extension.
 
+## Real model case: Pacific halibut on Jim's laptop
+
+The older **IPHC 2019 coastwide-long model** is now configured as a local
+external regression. Its actual input files run with pinned SS3 v3.30.26 at
+control-file initial values, without optimization. This is a new fixed-input
+reference run, not a reproduction of the archived 3.30.14 fitted assessment.
+The original files remain untouched; private copies and results are in
+`.local/external/iphc-2019-cw-long/` and are excluded from the package and Git.
+
+This case requires **Pope's midyear harvest approximation**. Its harvest
+fractions cannot be passed to a Baranov model as instantaneous F. New installed
+entry point `fleet_step()` supports both methods, explicit sex-by-age states,
+five fleet contributions, natural mortality and the plus group. The halibut
+replay uses supplied annual recruitment, M and dead harvest rates from SS3.
+Rust chains the population forward without resetting it each year, calculating
+survival, removals and effective annual Z. It does not yet solve this model's
+fleet rates, recruitment feedback, biology or likelihood in Rust.
+
+```{r}
+#| label: halibut-setup
+#| include: false
+halibut_available <- file.exists(path(".local","external","iphc-2019-cw-long","run-v3.30.26","Report.sso"))
+if (halibut_available) {
+  halibut <- new.env(parent=globalenv())
+  oldwd <- getwd()
+  tryCatch({
+    setwd(root)
+    invisible(capture.output(sys.source("scripts/compare-halibut.R",envir=halibut)))
+  }, finally=setwd(oldwd))
+  stopifnot(sum(halibut$summary$n)==56592L, sum(halibut$summary$failures)==0L)
+}
+```
+
+```{r}
+#| label: tbl-halibut
+#| tbl-cap: "Actual local halibut case and the bounded native comparison. Incoming recruits, M and dead fleet rates are imposed inputs; there is no full native assessment fit."
+knitr::kable(data.frame(Item=c("Original input years","Population structure","Fishing method","Native chained transitions","Native numerical checks","Full native assessment fit"),
+  Configuration=c("1888–2019","Two sexes; ages 0:30; five catch fleets and one survey","Pope midyear harvest fractions","1888–2018 → January 2019 (131 years)",
+    if(halibut_available)"56,592 pass; five mismatch controls pass"else"Private case unavailable on this machine","Not implemented")))
+```
+
+```{r}
+#| label: fig-halibut
+#| fig-cap: "Conditioned halibut population replay by sex. Rust and SS3 curves overlap. SS3 supplies recruits and annual M/dead harvest rates; these are not independently fitted Rust stock trajectories. Abundance uses SS3 native number units."
+#| fig-alt: "Female and male abundance trajectories from a chained Rust Pope transition overlap the fixed-input SS3 reference from 1888 through 2019."
+#| fig-width: 9
+#| fig-height: 4.8
+if (halibut_available) {
+  x <- halibut$trajectory
+  x$sex <- factor(x$sex,levels=1:2,labels=c("Female","Male"))
+  print(ggplot(x,aes(x=year)) +
+    geom_line(aes(y=rust,color="RuSSt / R",linetype="RuSSt / R"),linewidth=.8) +
+    geom_line(aes(y=ss3,color="ADMB / SS3",linetype="ADMB / SS3"),linewidth=.8) +
+    facet_wrap(~sex,ncol=1,scales="free_y") +
+    scale_color_manual(values=engine_colors) +
+    scale_linetype_manual(values=c("RuSSt / R"="solid","ADMB / SS3"="longdash")) +
+    labs(x="January year",y="Total abundance (SS3 number units)",color=NULL,linetype=NULL))
+} else {
+  cat("Private halibut inputs/output are not present. Run scripts/halibut-test.sh with the authorized source bundle to populate this figure.")
+}
+```
+
+The comparisons cover dead catches by sex/age/fleet, effective Z, and next-year
+numbers for ages 1:30. **Imposed age-0 recruitment is excluded from the 56,592
+count.** Bounds propagate the six-significant-digit input uncertainties through
+the chain before adding output print precision. The maximum fraction of the
+propagated bound used is 0.891214. Wrong fishing method, missing fleet, swapped
+sexes, 1000-fold abundance-unit error and shifted age labels all fail those
+bounds. This is numerical component coverage using real input files, not full
+assessment or speed parity. No halibut speed benchmark has been measured.
+
+Next for this case: catch-conditioned Pope rate solving, retained/dead fleet
+and weight handling, January sex-specific spawning/recruitment, and actual
+observation components. Details and exact source location are in
+[the halibut configuration](PACIFIC-HALIBUT.md). To rerun it locally:
+
+```{.bash}
+sh scripts/halibut-test.sh
+```
+
 ## Verification and next development
 
-The checkpoint has **7 Rust tests and 390 R expectations passing** without test
+The checkpoint has **9 Rust tests and 413 R expectations passing** without test
 warnings or skips. The installed-package example and both pinned executable
 replays pass. The source-package check has no errors or notes and one existing
 warning about linked Rust runtime termination symbols. Linux/Windows have not
@@ -344,8 +424,8 @@ same fixed weights; neither estimates a separate bias ramp. No uncertainty or
 forecast run is included.
 
 The separate survey timing/selectivity step above is complete. The next model
-milestones are multiple fleets with combined mortality and fleet-specific
-removals, and age
+milestones are catch-conditioned multi-fleet rate solving, retained/dead and weight
+handling, and age
 observations in the annual estimation objective. Growth/length models,
 multiple seasons/sexes/areas, reference points and forecasting remain later
 work. Each extension needs its own commensurate executable fixture.

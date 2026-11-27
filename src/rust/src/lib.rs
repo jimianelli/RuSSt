@@ -1,5 +1,7 @@
 //! Annual model and explicit, limited SS3 likelihood conventions.
 use std::slice;
+mod step;
+pub use step::fleet_step;
 
 pub struct RecruitmentDeviations<'a> {
     pub deviations: &'a [f64],

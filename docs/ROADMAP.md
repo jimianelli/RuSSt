@@ -61,7 +61,12 @@ and Windows, and separate simulation-only R usage from the positive complete-
 observation likelihood. No general SS3
 file compatibility has been claimed; upstream inputs remain reference fixtures.
 
-External real-assessment candidate: Pacific halibut IPHC 2025 coastwide short
-series, with official source links and a staged regression plan in
-PACIFIC-HALIBUT.md. Pending permission confirmation, a complete runnable input
-bundle and required model features; no halibut parity test is claimed yet.
+10. DONE (bounded real halibut component): local IPHC 2019 coastwide-long
+    inputs staged privately and run at fixed input parameters with pinned SS3.
+    Native explicit-state two-sex/multi-fleet Pope and Baranov step added;
+    56,592 propagated-print-bound comparisons pass over a chained 131-year
+    Pope replay. SS3 still supplies M, dead harvest rates and recruitment.
+    See PACIFIC-HALIBUT.md; this is not a full native halibut fit.
+    NEXT for this case: Pope catch-conditioned rate solving, retained/dead
+    distinctions and empirical weights; then January sex-specific spawning/
+    recruitment and observation components.
