@@ -1,6 +1,6 @@
 ---
 title: "RuSSt: model progress and speed comparison"
-subtitle: "100-year recruitment model · verified against pinned ADMB/SS3"
+subtitle: "Synthetic recruitment and Pacific halibut · pinned ADMB/SS3 comparisons"
 format:
   html:
     toc: true
@@ -602,7 +602,7 @@ printed-coefficient interval. These totals have different scopes; this is not
 full-objective or full-model parity. No new full-assessment speed claim is made.
 
 The full 559-parameter native halibut fit remains unimplemented. The optimizer
-now supplies a tested fitting component; population-rate solving, initialization,
+now supplies a tested fitting component; initialization,
 selection, recruitment and remaining likelihoods still need native verification.
 See [the Rust fitting evidence](RUST-FITTING.md).
 
@@ -610,9 +610,57 @@ See [the Rust fitting evidence](RUST-FITTING.md).
 sh scripts/halibut-rust-fit.sh
 ```
 
+## Halibut catch-conditioned fishing and current speed measurements
+
+`pope_step()` now solves fleet harvest rates in Rust from catches and empirical
+selected weights. In 131 independent annual halibut comparisons, all **56,592**
+catch-at-age, effective mortality and next-January abundance comparisons fall
+within propagated input/output print bounds. Each year starts from SS3's
+reported abundance; recruitment and selection remain supplied. Independent R
+checks also exercise the two smooth caps, retained/dead distinctions and crash
+penalty. See [the Pope evidence](HALIBUT-POPE.md).
+
+The following new baseline measures the actual private halibut case. The full
+**559-parameter fit is SS3 only**: its native RuSSt counterpart remains
+unimplemented. The 114-variable Rust fit holds population quantities fixed.
+SS3's 114-variable run does **not** meet its configured gradient criterion, so
+its timings are completion times, not times to equivalent convergence. No
+full-model speedup is claimed.
+
+```{r}
+#| label: tbl-halibut-workflow-times
+#| tbl-cap: "Actual halibut workflow timings; different scopes and convergence status remain explicit."
+ht <- read.csv(file.path(root, "docs/benchmarks/halibut/summary.csv"))
+knitr::kable(ht, digits = 6, row.names = FALSE)
+```
+
+```{r}
+#| label: fig-halibut-workflow-times
+#| fig-cap: "Measured workflow completion times. Full SS3 has 559 parameters; the Rust timings have 114 fixed-population Q parameters. SS3 114 did not meet its gradient criterion."
+#| fig-alt: "Log scale timing comparison for resident Rust, fresh R Rust, conditional SS3 and full SS3. The full native Rust fit has no timing because it is not implemented."
+hr <- read.csv(file.path(root, "docs/benchmarks/halibut/raw.csv"))
+hr$label <- c(
+  "Rust 114, resident R" = "Rust: 114 Q, resident R",
+  "Rust 114, fresh R" = "Rust: 114 Q, fresh R",
+  "SS3 114 , fresh process" = "SS3: 114 Q\ncriterion unmet",
+  "SS3 559 , fresh process" = "SS3: 559 full fit"
+)[hr$method]
+ggplot(hr, aes(x = reorder(label, seconds, median), y = seconds)) +
+  geom_point(size = 2, alpha = .7, color = "#176b83") +
+  scale_y_log10() + coord_flip() +
+  labs(x = NULL, y = "Elapsed seconds (log scale)") + theme_minimal()
+```
+
+Five resident R batches average 100 fits each; fresh R uses five processes and
+SS3 uses three per scope. Original starts, bounds and Q priors are preserved.
+Fresh-process timing includes startup and reporting. Native timings exclude
+the earlier generation of fixed population coefficients. Measurements use
+`-nohess`; they do not compare uncertainty calculation or ADMB kernel speed.
+See [reproduction and limits](BENCHMARK-HALIBUT.md).
+
 ## Verification and next development
 
-The checkpoint has **11 Rust tests and 496 R expectations passing** without test
+The checkpoint has **12 Rust tests and 515 R expectations passing** without test
 warnings or skips. The installed-package example and both pinned executable
 replays pass. The source-package check has no errors or notes and one existing
 warning about linked Rust runtime termination symbols. Linux/Windows have not
@@ -625,9 +673,9 @@ same fixed weights; neither estimates a separate bias ramp. No uncertainty or
 forecast run is included.
 
 The separate survey timing/selectivity step above is complete. The next model
-milestones are catch-conditioned multi-fleet rate solving, retained/dead and weight
-handling, and age
-observations in the annual estimation objective. Growth/length models,
+milestones are native January initialization, sex-specific spawning and
+recruitment, time-varying selection and age observations in the annual
+estimation objective. Growth/length models,
 multiple seasons/sexes/areas, reference points and forecasting remain later
 work. Each extension needs its own commensurate executable fixture.
 

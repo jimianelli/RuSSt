@@ -1,6 +1,7 @@
 reference:
 - title: Annual model prototype
   contents:
+  - pope_step
   - fleet_step
   - annual_model
   - annual_gradient

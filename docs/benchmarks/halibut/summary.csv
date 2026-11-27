@@ -1,0 +1,5 @@
+"method","parameters","batches","median_seconds","min_seconds","max_seconds","all_converged"
+"Rust 114, fresh R",114,5,0.079,0.077,0.081,TRUE
+"Rust 114, resident R",114,5,0.000730000000000001,0.00072,0.00076,TRUE
+"SS3 114 , fresh process",114,3,8.858,8.762,8.872,FALSE
+"SS3 559 , fresh process",559,3,66.765,66.081,66.801,TRUE

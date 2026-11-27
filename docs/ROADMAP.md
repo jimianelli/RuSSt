@@ -84,3 +84,12 @@ file compatibility has been claimed; upstream inputs remain reference fixtures.
     692 common-point index/prior checks pass. SS3's reference gradient remains
     above its configured criterion and is explicitly not called converged.
     See RUST-FITTING.md. Full native population/nonlinear fitting remains next.
+
+13. DONE (catch-conditioned Pope component): native rates from original
+    catches and empirical fleet/sex weights; separate retained/dead selection,
+    fleet and aggregate smooth caps, crash penalty and explicit plus group.
+    Independent installed R checks and 56,592 pinned executable comparisons
+    pass in 131 conditional one-year tests (not a chained recruitment model).
+    See HALIBUT-POPE.md. NEXT: native January initialization and sex-specific
+    spawning/recruitment, followed by pattern-20 selection/blocks and full
+    age observation processing. Full native 559-parameter fit remains absent.

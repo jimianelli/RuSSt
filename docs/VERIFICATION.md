@@ -232,3 +232,24 @@ final check. The Quarto report renders eight embedded figures and seven tables;
 new fit plots were visually reviewed and image alt text, internal targets and
 absence of remote assets were checked. Private case data stay outside Git.
 No complete nonlinear/native 559-parameter halibut fit is represented.
+
+## Catch-conditioned Pope milestone — 2026-11-27
+
+- Installed-package `scripts/check.sh`: 12 Rust unit tests, 515 R expectations;
+  zero failures, warnings or skips. Existing annual/recruitment examples pass.
+- `pope_step()` executes the catch-conditioned transition in Rust; independent
+  R arithmetic covers unclipped and capped fleets, aggregate caps, retained
+  versus dead coefficients, plus group and crash penalties.
+- Private original halibut catches/weights with pinned SS3: 56,592 comparisons
+  pass within propagated printing bounds over 131 independent annual steps.
+  Largest bound fraction 0.9776071; wrong-unit and swapped-sex controls fail.
+  January states, recruitment and selection still come from SS3. No full
+  native population fit is claimed. See HALIBUT-POPE.md.
+- Actual halibut benchmarks separate the 114-coordinate conditional Rust fit
+  from the full 559-coordinate SS3 fit. SS3's conditional run misses its
+  gradient criterion; the full reference meets it. No full native speedup
+  exists to report. Methods and recorded timings: BENCHMARK-HALIBUT.md and
+  docs/benchmarks/halibut. No original private assessment inputs are committed.
+- Final source-package check: 0 errors, 1 existing linked Rust std termination-
+  symbol warning, 0 notes. Rendered HTML updated and final timing figure visually
+  reviewed; nine embedded figures have descriptive alternative text.

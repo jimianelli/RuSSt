@@ -28,3 +28,7 @@
 * `annual_model()` calls the native Rust core for annual population dynamics and a catch/index objective.
 * `fit_annual()` fits recruitment scale and catchability using the Rust objective.
 * `synthetic_example()` supplies a deterministic verification fixture.
+
+* Added `pope_step()`: native catch-conditioned annual fleet harvest solving,
+  retained/dead coefficients, smooth caps, crash penalty and plus-group aging.
+  Verified against independent R arithmetic and the private halibut SS3 case.
