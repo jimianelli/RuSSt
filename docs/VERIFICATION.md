@@ -291,3 +291,27 @@ No complete nonlinear/native 559-parameter halibut fit is represented.
   numerical-convention provenance; no neighboring GPL source is copied or
   linked. Linux/Windows, other SS3 configurations, uncertainty and forecast
   management calculations remain unverified/unsupported.
+
+## Visible full-fit review — 2026-11-27
+
+- `fit_halibut()` now returns an explicit 559-row `estimates` table for this
+  case, a 606-row table including the 47 fixed slots, and active/independent/
+  fixed/movement counts. The native optimizer/model/AD code is unchanged.
+- The installed native runner prints 559 estimated entries, 558 independent
+  coordinates, 47 fixed slots and 555 entries changed by more than 1e-10.
+  Four active future recruitment deviations remain at their zero penalty
+  optimum. Native objective/convergence and 261 iterations remain unchanged.
+- `scripts/show-halibut-fit.sh` executes the installed Rust fit and renders the
+  private detailed HTML/CSV. Static validation counts 559 table data rows and
+  559 CSV records. The rendered search script also passes four filter controls
+  (one named parameter, four future recruitment entries, no match, and all
+  559 rows) in the bundled Quarto JavaScript runtime. The report includes all starts/native/SS3 estimates, a
+  searchable table, repeated timing baseline, source-size counts and actual
+  Rust active-set/update excerpts. Parameter vectors remain ignored in `.local`.
+- Project-local `.Rprofile` exposes `.local/library` to R started in this
+  checkout, without changing global library installations. The profile is
+  excluded from the built R package.
+- Installed checks: 15 Rust tests and **579 R expectations**, zero failures,
+  warnings or skips. Package check: 0 errors, 1 existing Rust-runtime-symbol
+  warning, 0 notes. Benchmark timings are the recorded repeated baseline;
+  visibility changes do not replace the native numerical implementation.

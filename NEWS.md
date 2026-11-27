@@ -34,3 +34,5 @@
   Verified against independent R arithmetic and the private halibut SS3 case.
 
 * Added `read_halibut()`, `halibut_objective()`, `halibut_gradient()` and `fit_halibut()` for the supported 2019 coastwide-long configuration: integrated population/age/index fitting with native reverse-mode AD and a bounded native optimizer, verified against the pinned full SS3 fit.
+
+* `fit_halibut()` now prints active/independent/fixed parameter counts, convergence and elapsed time, and returns complete `estimates` and `parameter_table` data frames for reviewing all fitted entries. A project-local R startup path and detailed Quarto report make the native build, timings and source size visible.

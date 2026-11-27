@@ -10,3 +10,4 @@
 ^.*\.Rcheck$
 ^.*\.tar\.gz$
 ^src/Makevars [0-9]+$
+^\.Rprofile$

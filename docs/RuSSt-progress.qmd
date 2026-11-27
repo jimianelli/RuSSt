@@ -62,6 +62,10 @@ fmt <- function(x) formatC(x, digits = 3, format = "fg", flag = "#")
 
 ## Full native Pacific halibut fit
 
+[Open the detailed report with all 559 parameter rows, timings and code lengths](../.local/reports/halibut-fit-details.html).
+Regenerate it with `sh scripts/show-halibut-fit.sh`. Detailed estimates remain
+in the ignored local output directory.
+
 The supported 2019 coastwide-long halibut model now fits its **559 active
 parameter entries** in native Rust, including population parameters,
 recruitment deviations, selection and age observations. One zero-sum constraint
@@ -163,6 +167,21 @@ fit <- fit_halibut(model)
 fit$convergence
 fit$value
 ```
+
+## Source code length
+
+```{r}
+#| label: tbl-source-code-length
+#| tbl-cap: "Physical source lines including comments, blank lines and inline unit tests. The halibut/AD row is a subset of the Rust total."
+source_lines <- read("docs","benchmarks","halibut-full","source-lines.csv")
+knitr::kable(source_lines,row.names=FALSE)
+```
+
+SS3's 23 template files cover its broader feature set and input/reporting
+machinery. Rust's compact formatting also puts multiple statements on some
+lines. Counts describe source size; independently verified feature coverage is
+listed in the roadmap. The [detailed local report](../.local/reports/halibut-fit-details.html)
+links directly to the native active-set selection and parameter-update code.
 
 ## Earlier synthetic recruitment benchmark
 
@@ -762,7 +781,7 @@ See [reproduction and limits](BENCHMARK-HALIBUT.md).
 
 ## Verification and next development
 
-The checkpoint has **15 Rust tests and 571 R expectations passing** without test
+The checkpoint has **15 Rust tests and 579 R expectations passing** without test
 warnings or skips. The installed-package example and both pinned executable
 replays pass. The source-package check has no errors or notes and one existing
 warning about linked Rust runtime termination symbols. Linux/Windows have not

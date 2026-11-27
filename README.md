@@ -125,3 +125,16 @@ fit$value
 Reproduce both engines and all comparisons with `sh scripts/halibut-full-fit.sh`.
 See [full fitting and AD evidence](docs/HALIBUT-FULL-FIT.md) and the
 [rendered report](docs/RuSSt-progress.html). Private inputs stay under `.local`.
+
+### See all 559 estimates, timings and source size
+
+Run `sh scripts/show-halibut-fit.sh` to fit the original starts and render
+`.local/reports/halibut-fit-details.html`. It contains a searchable table of
+all 559 active entries (starts, Rust estimates, SS3 estimates and differences),
+the full-fit timing comparison, current source-line counts and Rust code links.
+`print(fit)` now reports the estimated/fixed counts and `fit$estimates` is the
+559-row estimates table. The CLI also writes private `native-estimates.csv`.
+
+New R sessions started in this checkout use `.local/library` through the
+project-local `.Rprofile`. For an existing session, set `.libPaths` as in the
+example above before loading RuSSt; restart first if an older namespace is loaded.

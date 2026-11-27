@@ -357,7 +357,10 @@ halibut_objective <- function(model, parameters = model$start) {
 #'   estimates all active parameters simultaneously from the original starts.
 #' @return Parameters, native objective/predictions, convergence (zero only
 #'   when the final native gradient criterion passes), iteration/evaluation
-#'   counts and per-phase diagnostics. No Hessian or uncertainty estimate.
+#'   counts and per-phase diagnostics. The `estimates` data frame contains every
+#'   active entry with its actual start, estimate, change and bounds;
+#'   `parameter_table` also includes fixed slots. Printing shows the active,
+#'   independent and fixed counts. No Hessian or uncertainty estimate.
 #' @details The population, objective, bounded L-BFGS solver, line search and
 #'   reverse-mode automatic derivatives run in Rust. A damped Fisher-information
 #'   preconditioner uses finite differences of predicted indices and age bins.
@@ -375,6 +378,7 @@ fit_halibut <- function(
   threads = 4L,
   phased = FALSE
 ) {
+  started <- proc.time()[["elapsed"]]
   initial <- halibut_objective(model, parameters)
   if (
     length(model$phase) != 606L ||
@@ -440,17 +444,86 @@ fit_halibut <- function(
     "convergence"
   )
   fitted <- halibut_objective(model, out$parameters)
-  list(
-    par = stats::setNames(out$parameters, names(model$start)),
-    value = fitted$value,
-    convergence = as.integer(diagnostic[5]),
-    iterations = as.integer(diagnostic[2]),
-    evaluations = as.integer(diagnostic[3]),
-    projected_gradient = diagnostic[4],
-    stages = stages,
-    initial = initial$value,
-    prediction = fitted
+  active <- which(model$phase > 0 & model$upper > model$lower)
+  labels <- names(model$start)
+  if (is.null(labels)) {
+    labels <- paste0("parameter_", seq_along(parameters))
+  }
+  table <- data.frame(
+    slot = seq_along(parameters),
+    parameter = labels,
+    phase = model$phase,
+    estimated = seq_along(parameters) %in% active,
+    start = as.double(parameters),
+    estimate = out$parameters,
+    change = out$parameters - as.double(parameters),
+    lower = model$lower,
+    upper = model$upper
   )
+  structure(
+    list(
+      par = stats::setNames(out$parameters, names(model$start)),
+      value = fitted$value,
+      convergence = as.integer(diagnostic[5]),
+      iterations = as.integer(diagnostic[2]),
+      evaluations = as.integer(diagnostic[3]),
+      projected_gradient = diagnostic[4],
+      stages = stages,
+      initial = initial$value,
+      prediction = fitted,
+      n_estimated = length(active),
+      n_independent = length(active) - as.integer(any(active %in% 508:596)),
+      n_fixed = length(parameters) - length(active),
+      n_changed = sum(abs(table$change[active]) > 1e-10),
+      estimates = table[active, , drop = FALSE],
+      parameter_table = table,
+      elapsed = unname(proc.time()[["elapsed"]] - started)
+    ),
+    class = "russt_halibut_fit"
+  )
+}
+
+#' @rdname fit_halibut
+#' @param x A native halibut fit returned by `fit_halibut()`.
+#' @param ... Additional arguments, currently ignored.
+#' @export
+print.russt_halibut_fit <- function(x, ...) {
+  cat("RuSSt native Rust fit (reverse-mode AD)\n")
+  cat(
+    "Estimated entries:",
+    x$n_estimated,
+    " | Independent coordinates:",
+    x$n_independent,
+    "\n"
+  )
+  cat(
+    "Fixed slots:",
+    x$n_fixed,
+    " | Changed from starts (>1e-10):",
+    x$n_changed,
+    "\n"
+  )
+  cat(
+    "Objective:",
+    format(x$initial, digits = 12),
+    "->",
+    format(x$value, digits = 12),
+    "\n"
+  )
+  cat(
+    "Convergence:",
+    x$convergence,
+    " | Projected gradient:",
+    format(x$projected_gradient, scientific = TRUE, digits = 4),
+    " | Iterations:",
+    x$iterations,
+    "\n"
+  )
+  if (!is.null(x$elapsed)) {
+    cat("Elapsed:", sprintf("%.3f s", x$elapsed), "\n")
+  }
+  cat("All estimated entries: fit$estimates\n")
+  invisible(x)
 }
 
 # Abramowitz-Stegun 26.2.17, evaluated as a polynomial in t. SS3/ADMB

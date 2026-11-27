@@ -1,0 +1,5 @@
+source,files,physical_lines,nonblank_lines
+RuSSt Rust core,8,1033,1019
+"Halibut model, optimizer and AD subset",3,308,306
+"Halibut R reader, interface and printing",1,588,583
+Pinned SS3 ADMB templates,23,41835,39777

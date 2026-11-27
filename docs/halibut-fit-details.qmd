@@ -1,0 +1,246 @@
+---
+title: "Rust halibut fit: 559 estimates, timings and code length"
+format:
+  html:
+    toc: true
+    embed-resources: true
+    code-fold: true
+    theme: cosmo
+    page-layout: full
+execute:
+  echo: false
+  warning: true
+  message: false
+---
+
+```{r}
+#| include: false
+root <- normalizePath(if(file.exists("../DESCRIPTION")) ".." else ".")
+.libPaths(c(file.path(root,".local/library"),.libPaths()))
+library(RuSSt)
+library(ggplot2)
+private <- file.path(root,".local/external/iphc-2019-cw-long")
+fit <- readRDS(file.path(private,"native-ad-joint-tight.rds"))
+model <- read_halibut(file.path(private,"original"))
+stopifnot(inherits(fit,"russt_halibut_fit"),fit$convergence==0,
+  fit$n_estimated==559,fit$n_independent==558,fit$n_fixed==47,
+  nrow(fit$estimates)==559)
+reference <- new.env()
+sys.source(file.path(root,"scripts/halibut-parameter-file.R"),reference)
+ss3 <- reference$halibut_parameter_file(file.path(private,"fit-full-ss3/ss3.par"))
+estimates <- fit$estimates
+family <- rep("Fixed biology",606)
+family[c(1,13)] <- "Mortality"
+family[23] <- "Log R0"
+family[28] <- "Recruitment environment"
+family[29:30] <- "Q bases"
+family[31:142] <- "Q blocks"
+family[143:187] <- "Base selection"
+family[188:441] <- "Selection blocks"
+family[442:507] <- "Early recruitment"
+family[508:596] <- "Main recruitment"
+family[597:602] <- "Late recruitment"
+family[603:606] <- "Future recruitment"
+estimates$family <- family[estimates$slot]
+estimates$ss3 <- ss3[estimates$slot]
+estimates$rust_minus_ss3 <- estimates$estimate-estimates$ss3
+estimates$entry <- seq_len(nrow(estimates))
+family_summary <- do.call(rbind,lapply(unique(estimates$family),function(g){
+  d<-estimates[estimates$family==g,]
+  data.frame(family=g,estimated=nrow(d),changed=sum(abs(d$change)>1e-10),
+    max_rust_ss3_difference=max(abs(d$rust_minus_ss3)))
+}))
+timing <- read.csv(file.path(root,"docs/benchmarks/halibut-full/summary.csv"))
+raw <- read.csv(file.path(root,"docs/benchmarks/halibut-full/raw.csv"))
+line_counts <- function(label,files) {
+  lines<-lapply(files,readLines,warn=FALSE)
+  data.frame(source=label,files=length(files),physical_lines=sum(lengths(lines)),
+    nonblank_lines=sum(vapply(lines,function(x)sum(nzchar(trimws(x))),integer(1))))
+}
+rust <- list.files(file.path(root,"src/rust/src"),pattern="\\.rs$",full.names=TRUE)
+ss3files <- list.files(file.path(root,".local/ss3/source"),pattern="\\.tpl$",full.names=TRUE)
+counts <- rbind(line_counts("RuSSt Rust core (total)",rust),
+  line_counts("Halibut model, optimizer and AD (subset)",
+    file.path(root,"src/rust/src",c("halibut.rs","halibut_fit.rs","ad.rs"))),
+  line_counts("Halibut R reader/interface/printing",file.path(root,"R/halibut.R")),
+  line_counts("Pinned SS3 ADMB templates",ss3files))
+stopifnot(length(ss3files)==23,counts$physical_lines[4]==41835)
+output <- file.path(root,".local/reports")
+dir.create(output,recursive=TRUE,showWarnings=FALSE)
+write.csv(estimates,file.path(output,"halibut-559-estimates.csv"),row.names=FALSE)
+write.csv(counts,file.path(output,"halibut-code-length.csv"),row.names=FALSE)
+```
+
+## The Rust fit being shown
+
+This report contains **all 559 active estimated entries** from the native Rust
+fit, rather than an aggregate parameter count alone. The stored vector has
+**606 slots: 559 active and 47 fixed**. One main-recruitment zero-sum constraint
+leaves **558 independent coordinates**.
+
+**555 active entries change from their starts** by more than 1e-10. The four
+future recruitment deviations, 2020–2023, remain zero at their penalty optimum.
+All 559 entries are shown in the searchable table below, including those four.
+
+```{r}
+#| label: visible-fit-summary
+print(fit)
+cat("\nLoaded R package:",find.package("RuSSt"),"\n")
+cat("Loaded native library:",getLoadedDLLs()[["RuSSt"]][["path"]],"\n")
+```
+
+The source starts are the original control-file values. Rust calculates the
+population, likelihood, automatic gradient and optimization steps. SS3 is used
+separately for reference comparisons. The fitted objective is
+**`r format(fit$value,digits=16)`**, with maximum parameter discrepancy
+**`r format(max(abs(estimates$rust_minus_ss3)),scientific=TRUE,digits=4)`**.
+
+```{r}
+#| label: tbl-active-families
+#| tbl-cap: "Every active entry, separated into fitted components."
+knitr::kable(family_summary,digits=9,row.names=FALSE)
+```
+
+## All 559 estimates
+
+[Download the complete estimates CSV](halibut-559-estimates.csv).
+The table includes the actual start passed to Rust, native estimate, SS3
+estimate, change from the start, and native-minus-SS3 difference. Search for a
+parameter or component such as `NatM`, `Q blocks`, `selection`, or `recdev_2019`.
+
+<style>
+.parameter-scroll {max-height:70vh;overflow:auto;border:1px solid #bbb;margin:1rem 0;}
+#parameter-estimates {font-size:0.82rem;min-width:1250px;margin:0;}
+#parameter-estimates th {position:sticky;top:0;background:#eef3f7;z-index:1;white-space:nowrap;}
+#estimate-search {width:min(40rem,100%);padding:.5rem;display:block;margin:.4rem 0;}
+#estimate-count {font-weight:600;}
+</style>
+<label for="estimate-search">Filter the 559 parameter rows</label>
+<input id="estimate-search" type="search" placeholder="Name, component, year…" autocomplete="off">
+<p id="estimate-count" aria-live="polite">Showing all 559 estimated entries</p>
+<div class="parameter-scroll">
+
+```{r}
+#| results: asis
+view <- data.frame(Entry=estimates$entry,Parameter=estimates$parameter,
+  Component=estimates$family,Start=sprintf("%.12g",estimates$start),
+  Rust=sprintf("%.12g",estimates$estimate),SS3=sprintf("%.12g",estimates$ss3),
+  Change=sprintf("%.5g",estimates$change),
+  `Rust minus SS3`=sprintf("%.5g",estimates$rust_minus_ss3),check.names=FALSE)
+cat(knitr::kable(view,format="html",row.names=FALSE,escape=TRUE,
+  table.attr='id="parameter-estimates" class="table table-striped table-sm"'))
+```
+
+</div>
+<script>
+(function () {
+  const input=document.getElementById('estimate-search');
+  const rows=Array.from(document.querySelectorAll('#parameter-estimates tbody tr'));
+  const status=document.getElementById('estimate-count');
+  input.addEventListener('input',function () {
+    const query=input.value.toLowerCase().trim();
+    let visible=0;
+    rows.forEach(function(row){
+      row.hidden=!row.textContent.toLowerCase().includes(query);
+      if(!row.hidden) visible++;
+    });
+    status.textContent='Showing '+visible+' of '+rows.length+' estimated entries';
+  });
+})();
+</script>
+
+## Timings
+
+```{r}
+#| label: tbl-full-timings-details
+#| tbl-cap: "Three repeated full fits per workflow; all meet their respective reported convergence criteria."
+knitr::kable(timing,digits=3,row.names=FALSE)
+```
+
+The fresh-process comparison is **`r round(timing$median_seconds[startsWith(timing$method,"SS3")]/timing$median_seconds[timing$method=="Rust full fit, fresh R"],2)`-fold elapsed time**.
+Native fitting estimates all active entries simultaneously. SS3 uses its
+original estimation phases, and its timing includes its standard report and
+forecast suite. The gradient stopping scales differ. These are full workflow
+timings from the original starts, recorded 27 November 2026; no benchmark is
+rerun during document rendering.
+
+```{r}
+#| label: fig-details-timings
+#| fig-cap: "Repeated full-fit elapsed times, from the recorded benchmark."
+#| fig-alt: "Full Rust fits take about 6.7 seconds in resident R or 7.6 seconds from fresh R; SS3 full processes take about 68 seconds."
+raw$label <- c("Rust full fit, resident R"="Rust: resident R",
+  "Rust full fit, fresh R"="Rust: fresh R",
+  "SS3 full fit, fresh process"="SS3: fresh process")[raw$method]
+ggplot(raw,aes(reorder(label,seconds,median),seconds))+
+  geom_point(color="#176B96",size=2.5,position=position_jitter(width=.06,height=0,seed=1))+
+  scale_y_continuous(limits=c(0,NA))+coord_flip()+theme_minimal()+
+  labs(x=NULL,y="Elapsed seconds")
+```
+
+## Code length
+
+```{r}
+#| label: tbl-code-length
+#| tbl-cap: "Current physical source lines, including comments, blank lines and embedded unit tests. The halibut/AD row is a subset of the total Rust row."
+knitr::kable(counts,row.names=FALSE)
+```
+
+The **Rust core has `r counts$physical_lines[1]` physical lines**, across
+`r counts$files[1]` files. The complete pinned SS3 source has **41,835 lines**
+across 23 ADMB template files. SS3's count covers its broader feature set,
+including input/output, other model configurations, reference points and
+forecasting. Rust's compact formatting also places multiple statements on
+some lines. External r4ss, R, Rust-standard-library and ADMB-framework sources are excluded.
+These counts describe source size; independently verified feature coverage is
+documented separately.
+
+## Where Rust estimates the entries
+
+The R wrapper passes the parameter vector, bounds and phases to the registered
+native routine `russt_halibut_fit`. The active set is selected in Rust:
+
+```{r}
+#| results: asis
+code<-readLines(file.path(root,"src/rust/src/halibut_fit.rs"))
+i<-grep('let active=',code,fixed=TRUE)
+cat('```rust\n',paste(code[i:(i+2)],collapse='\n'),'\n```\n',sep='')
+```
+
+The same Rust loop evaluates automatic derivatives and updates the fitted
+parameter vector after an accepted step:
+
+```{r}
+#| results: asis
+start<-grep('let ng=gradient',code,fixed=TRUE)
+end<-grep('p.copy_from_slice(&candidate)',code,fixed=TRUE)
+cat('```rust\n',paste(code[start:end],collapse='\n'),'\n```\n',sep='')
+```
+
+Source files in this checkout:
+
+- [Native optimizer](../../src/rust/src/halibut_fit.rs)
+- [Native population and objective](../../src/rust/src/halibut.rs)
+- [Reverse-mode automatic differentiation](../../src/rust/src/ad.rs)
+- [R reader and native entry point](../../R/halibut.R)
+
+## Run it in R
+
+The package build is in this project's `.local/library`. New R sessions started
+in the project use it through the project-local `.Rprofile`. In an existing
+session, set the library path before loading the package:
+
+```{.r}
+setwd("/Users/jim/Documents/ChatGPT/Rust/RuSSt")
+.libPaths(c(normalizePath(".local/library"), .libPaths()))
+library(RuSSt)
+model <- read_halibut(".local/external/iphc-2019-cw-long/original")
+fit <- fit_halibut(model)
+print(fit)
+nrow(fit$estimates)  # 559
+View(fit$estimates)
+```
+
+If an earlier RuSSt namespace is already loaded, restart that R session first.
+The model and estimates in this report cover the supported 2019 coastwide-long
+configuration. Uncertainty, additional SS3 configurations and management
+forecast calculations remain separate work.

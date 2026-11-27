@@ -82,6 +82,17 @@ test_that("native bounded nonlinear fitting recovers an identifiable population 
   initial <- x$p
   initial[23] <- log(900)
   f <- fit_halibut(m, initial, maxit = 100, tolerance = 1e-5, threads = 1)
+  expect_s3_class(f, "russt_halibut_fit")
+  expect_identical(f$n_estimated, 1L)
+  expect_identical(f$n_fixed, 605L)
+  expect_equal(f$estimates$slot, 23L)
+  expect_equal(f$estimates$start, log(900))
+  expect_equal(f$estimates$estimate, f$par[23])
+  expect_equal(nrow(f$parameter_table), 606L)
+  expect_match(
+    paste(capture.output(print(f)), collapse = "\n"),
+    "Estimated entries: 1"
+  )
   expect_identical(f$convergence, 0L)
   expect_lt(f$projected_gradient, 1e-5)
   expect_equal(f$par[23], log(1000), tolerance = 1e-6)

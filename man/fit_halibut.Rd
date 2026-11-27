@@ -2,6 +2,7 @@
 % Please edit documentation in R/halibut.R
 \name{fit_halibut}
 \alias{fit_halibut}
+\alias{print.russt_halibut_fit}
 \title{Fit the integrated halibut objective in native Rust}
 \usage{
 fit_halibut(
@@ -12,6 +13,8 @@ fit_halibut(
   threads = 4L,
   phased = FALSE
 )
+
+\method{print}{russt_halibut_fit}(x, ...)
 }
 \arguments{
 \item{model}{A model prepared by [read_halibut()].}
@@ -27,11 +30,18 @@ not the ADMB transformed-parameter gradient criterion.}
 
 \item{phased}{Experimental original-phase staging. The verified default
 estimates all active parameters simultaneously from the original starts.}
+
+\item{x}{A native halibut fit returned by `fit_halibut()`.}
+
+\item{...}{Additional arguments, currently ignored.}
 }
 \value{
 Parameters, native objective/predictions, convergence (zero only
   when the final native gradient criterion passes), iteration/evaluation
-  counts and per-phase diagnostics. No Hessian or uncertainty estimate.
+  counts and per-phase diagnostics. The `estimates` data frame contains every
+  active entry with its actual start, estimate, change and bounds;
+  `parameter_table` also includes fixed slots. Printing shows the active,
+  independent and fixed counts. No Hessian or uncertainty estimate.
 }
 \description{
 Fit the integrated halibut objective in native Rust
