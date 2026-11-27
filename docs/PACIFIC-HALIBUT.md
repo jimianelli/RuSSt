@@ -153,3 +153,11 @@ vulnerable biomass, retained/dead fleet distinctions and empirical weight
 handling, followed by sex-specific January spawning/recruitment and the actual
 observation components. Each should add fixed-parameter checks before a full
 fit is claimed. The input profile deliberately records `full_native_fit=0`.
+
+## Estimation extension
+
+A matching-start **conditional native catchability fit** is now implemented,
+with the complete 559-parameter SS3 fit kept as a separate reference. See
+HALIBUT-ESTIMATION.md for exact starts, phase controls, print-precision limits
+and the missing full-native-estimation components. Run
+`sh scripts/halibut-estimation.sh`. The full-native-fit capability stays zero.

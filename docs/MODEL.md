@@ -83,3 +83,10 @@ fishing and Pope midyear dead harvest fractions, imposed next-January recruits
 and the plus group. It does not alter the single-fleet annual-model contract
 or solve rates/recruitment/likelihoods. See PACIFIC-HALIBUT.md for the real-input
 case and its explicit remaining requirements.
+
+`index_scale()`/`fit_index_scale()` provide a separate conditional grouped-q
+estimation kernel with fixed pre-q predictions, positive lognormal index
+observations and explicit group weights/bounds. They do not estimate the
+population that generated those coefficients. The real halibut two-q test
+uses original SS3 starts and a separately frozen population; see
+HALIBUT-ESTIMATION.md. A full native halibut assessment fit is still absent.

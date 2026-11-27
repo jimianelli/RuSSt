@@ -175,3 +175,32 @@ halibut trajectory. Rendering reruns the native comparison if the private
 reference output exists; otherwise it explicitly identifies the missing case.
 The report and source-data permissions are local; no inputs were redistributed
 or placed in the package. All original model files remain unchanged.
+
+## Matching-start conditional halibut estimation
+
+`sh scripts/halibut-estimation.sh` stages the authorized private input, audits
+441 control parameter rows, preserves initial values and recruitment-bias
+activation, and fits two base q parameters in both engines from -7.5/-7.5.
+The initial SS3 total objective matches the original fixed run within 1e-8.
+584 common-point predictions/losses pass with propagated coefficient/output
+print bounds. Native estimates agree with an independent closed form; wrong
+SD, wrong starts and swapped q-group controls fail as intended. The native
+versus SS3 objective-change discrepancy .00615470 is nonzero and inside the
+printed-input interval; no high-precision equality is claimed. See
+HALIBUT-ESTIMATION.md.
+
+A separate full original-input SS3 fit estimates 559 parameters and reaches
+objective -10.3383547682247, reported max gradient 7.40e-5. Input bytes and
+completion are verified; no Hessian run is included. This is not a full native
+fit or a speed comparison. Native full-model estimation remains unimplemented.
+
+Latest installed suite: 9 Rust tests and 441 R expectations pass with no test
+warnings/skips. Source-package check: 0 errors, 1 existing linked Rust runtime
+termination-symbol warning, 0 notes. Logs:
+`.local/halibut-estimation-check-final.log`,
+`.local/halibut-estimation-package-check-final.log`,
+`.local/halibut-estimation-compare-final.log`. Generated Makevars conflict copies
+are archived privately and excluded from source staging/package builds.
+Quarto renders seven embedded figures and six tables, with image alt text,
+internal links and no remote asset dependencies checked. Private conditional
+outputs drive the new plot; unchanged historical speed baselines stay separate.

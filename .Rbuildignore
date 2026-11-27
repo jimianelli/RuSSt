@@ -9,3 +9,4 @@
 ^src/rust/target$
 ^.*\.Rcheck$
 ^.*\.tar\.gz$
+^src/Makevars [0-9]+$

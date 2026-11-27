@@ -11,3 +11,6 @@ src/rust/target/
 .Rhistory
 .RData
 .DS_Store
+
+# Generated Makevars conflict copies are not source inputs.
+src/Makevars [0-9]*

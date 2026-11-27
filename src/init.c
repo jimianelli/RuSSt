@@ -14,7 +14,9 @@ extern void russt_age_comp(int*,int*,int*,double*,double*,int*,double*,double*,d
 extern void russt_gradient(int*,double*,double*,double*,double*,double*,double*,int*,double*,int*);
 extern void russt_sr_gradient(int*,int*,double*,double*,double*,double*,double*,double*,double*,double*,double*,double*,double*,double*,double*,double*,double*,double*,int*,double*,int*);
 extern void russt_fleet_step(int*,int*,int*,int*,double*,double*,double*,double*,double*,double*,double*,double*,int*);
+extern void russt_index_scale(int*,int*,double*,int*,double*,double*,double*,double*,int*,double*,double*,double*,int*);
 static const R_CMethodDef methods[] = {
+  {"russt_index_scale", (DL_FUNC) &russt_index_scale, 13, NULL},
   {"russt_fleet_step", (DL_FUNC) &russt_fleet_step, 13, NULL},
   {"russt_sr_gradient", (DL_FUNC) &russt_sr_gradient, 21, NULL},
   {"russt_run", (DL_FUNC) &russt_run, 36, NULL},

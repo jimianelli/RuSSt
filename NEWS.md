@@ -1,5 +1,7 @@
 # RuSSt 0.0.1
 
+* `index_scale()` and `fit_index_scale()` provide native grouped conditional catchability objectives/gradients and bounded fitting. The local halibut conditional comparison uses the original SS3 q starts and preserves all other initial values; full native halibut estimation is not yet implemented.
+
 * `fleet_step()` advances explicit multi-group, multi-fleet populations using Pope or Baranov fishing, supplied recruitment and a plus group. A private local IPHC 2019 halibut case supplies an actual chained population/removal regression.
 
 * `annual_model()` accepts independent `index_timing` and `index_selectivity`; native recruitment gradients use the separate survey inputs, preserving original defaults. A 100-year pinned SS3 fixture verifies the extension.

@@ -409,9 +409,106 @@ observation components. Details and exact source location are in
 sh scripts/halibut-test.sh
 ```
 
+## Estimation from matching SS3 starts
+
+Native estimation is now available for a **conditional two-catchability fit**
+on the actual halibut indices. This is the first estimation comparison for
+that case, not the full 559-parameter native assessment. Commercial and survey
+log-q both start at **−7.5**, exactly as in the original control file; neither
+starts from an optimized SS3 estimate. The initial total SS3 objective remains
+61152.1648017388 after the conditional parameter-phase configuration.
+
+```{r}
+#| label: halibut-estimation-setup
+#| include: false
+conditional_available <- file.exists(path(".local","external","iphc-2019-cw-long","fit-q-ss3","ss3.par"))
+if (conditional_available) {
+  conditional <- new.env(parent=globalenv())
+  oldwd <- getwd()
+  tryCatch({
+    setwd(root)
+    invisible(capture.output(sys.source("scripts/compare-halibut-estimation.R",envir=conditional)))
+  },finally=setwd(oldwd))
+}
+```
+
+```{r}
+#| label: tbl-halibut-estimation
+#| tbl-cap: "Same-start conditional estimates. All other scientific inputs remain at their original starts. Printed selected-coefficient uncertainty is about 1–2e-6 in these fitted log-q values, so the smaller numerical differences are not accuracy claims."
+if (conditional_available) {
+  x <- conditional$summary
+  knitr::kable(data.frame(Parameter=x$parameter,`Start in both`=x$start_native,
+    `Native fitted`=sprintf("%.9f",x$fitted_native),`SS3 conditional fitted`=sprintf("%.9f",x$fitted_ss3),
+    `Difference`=formatC(x$difference,format="e",digits=2),check.names=FALSE),align=c("l","r","r","r","r"))
+} else {
+  cat("Private conditional-fit outputs are absent. Run scripts/halibut-estimation.sh to populate this table.")
+}
+```
+
+Both engines estimate only the two base q parameters, bounded by **[-12,0]**.
+Other positive parameter phases are moved to a later phase, preserving their
+initial values and recruitment-bias activation; SS3 stops after phase 1. The
+preparation script audits all 441 numeric parameter rows and the recdev phases.
+The native predictions, likelihood terms and gradients are computed in Rust;
+R supplies bounded optimization. The independently calculated weighted
+log-mean optimum verifies the result and does not replace native fitting.
+
+```{r}
+#| label: fig-halibut-estimation
+#| fig-cap: "Conditional halibut index fits from log-q starts −7.5/−7.5. Gray lines show initial predictions; blue and dashed orange show the nearly overlapping native and SS3 conditional fits. Population/selection coefficients and all parameters other than two q values are held fixed. This is not the full assessment fit."
+#| fig-alt: "Commercial and survey observations are compared with initial and fitted conditional index predictions. Native and SS3 fitted lines nearly coincide; fixed population trajectories limit fit flexibility."
+#| fig-width: 9
+#| fig-height: 5.6
+if (conditional_available) {
+  x<-data.frame(year=conditional$i$Yr,fleet=factor(conditional$group,levels=1:2,labels=c("Commercial biomass index","Survey numbers index")),
+    observed=conditional$observed,initial=conditional$fit$initial$prediction,
+    native=conditional$fit$prediction$prediction,ss3=conditional$f$Exp)
+  print(ggplot(x,aes(x=year)) +
+    geom_line(aes(y=initial),color="#8B9399",linewidth=.6) +
+    geom_point(aes(y=observed),color="#333D43",size=1.1) +
+    geom_line(aes(y=native,color="RuSSt / R",linetype="RuSSt / R"),linewidth=.8) +
+    geom_line(aes(y=ss3,color="ADMB / SS3",linetype="ADMB / SS3"),linewidth=.8) +
+    facet_wrap(~fleet,ncol=1,scales="free_y") +
+    scale_color_manual(values=engine_colors) +
+    scale_linetype_manual(values=c("RuSSt / R"="solid","ADMB / SS3"="longdash")) +
+    labs(x="Year",y="Index in each fleet's original units",color=NULL,linetype=NULL))
+} else {
+  cat("Private conditional-fit outputs are unavailable on this machine.")
+}
+```
+
+There are **584 common-point prediction/loss checks** over 146 observations at
+the initial and fitted q values. Native and SS3 fitted log-q differ by less
+than 9e-8. Selected population coefficients come from the initial SS3 report at
+six significant digits. Their rounding bounds propagate through prediction,
+loss and the conditional optimum; zero high-precision discrepancy is therefore
+not expected. The native-versus-SS3 objective-change difference is **0.006155**,
+within the propagated interval. The native objective here is the index
+component only; the SS3 total also contains fixed components. They are compared
+by **change**, not by pretending the totals have the same scope.
+
+A separate **full SS3 reference fit** uses byte-identical original inputs and
+all **559** active parameters. It completes at objective **−10.3383547682**,
+maximum gradient **7.40e-5**, without a Hessian calculation. The two-parameter
+SS3 conditional fit ends at total objective 15187.21259. This difference reflects
+very different fitted parameter sets. There is no full native 559-parameter
+fit yet, and no conditional-versus-full speed claim.
+
+The remaining native work includes catch-conditioned Pope rate solving,
+retained/dead biomass, sex-specific January recruitment/initialization,
+selectivity and Q blocks/priors, the actual composition terms and other
+objective components. The full reference and original start inventory now
+support those later checks. See [the estimation evidence](HALIBUT-ESTIMATION.md).
+
+```{.bash}
+sh scripts/halibut-estimation.sh
+# Also rerun the full official SS3 reference from unchanged original starts:
+sh scripts/halibut-estimation.sh --full-ss3
+```
+
 ## Verification and next development
 
-The checkpoint has **9 Rust tests and 413 R expectations passing** without test
+The checkpoint has **9 Rust tests and 441 R expectations passing** without test
 warnings or skips. The installed-package example and both pinned executable
 replays pass. The source-package check has no errors or notes and one existing
 warning about linked Rust runtime termination symbols. Linux/Windows have not

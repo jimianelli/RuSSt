@@ -91,3 +91,8 @@ The local [Pacific halibut case](docs/PACIFIC-HALIBUT.md) now runs the actual
 Pope transitions through `fleet_step()`. Run `sh scripts/halibut-test.sh` with
 the authorized private source bundle present. This verifies population/removal
 components, not a full native assessment fit.
+
+[Matching-start halibut estimation](docs/HALIBUT-ESTIMATION.md) now verifies a
+native conditional two-q fit against SS3. Run `sh scripts/halibut-estimation.sh`;
+add `--full-ss3` to rerun the separate 559-parameter SS3 reference. This does not
+yet fit the complete halibut model in Rust.

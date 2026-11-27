@@ -70,3 +70,10 @@ file compatibility has been claimed; upstream inputs remain reference fixtures.
     NEXT for this case: Pope catch-conditioned rate solving, retained/dead
     distinctions and empirical weights; then January sex-specific spawning/
     recruitment and observation components.
+
+11. DONE (bounded estimation): same-start native two-q conditional halibut fit,
+    exact phase/start audit, independent closed form and 584 common-point
+    prediction/loss checks with input/output print bounds. Full 559-parameter
+    SS3 reference fit completed from original inputs, separate from native
+    conditional estimation. Full native halibut fit remains unimplemented.
+    See HALIBUT-ESTIMATION.md for the dependency list before expanding fitting.
