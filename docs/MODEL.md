@@ -90,3 +90,9 @@ observations and explicit group weights/bounds. They do not estimate the
 population that generated those coefficients. The real halibut two-q test
 uses original SS3 starts and a separately frozen population; see
 HALIBUT-ESTIMATION.md. A full native halibut assessment fit is still absent.
+
+`fit_log_indices()` now provides a fully Rust bounded quadratic optimizer for
+fixed-prediction log-linear indices and normal priors. `fit_index_scale()`
+routes through it; existing population-fitting routines still use their R
+optimizers. The 114-parameter halibut conditional Q example includes cumulative
+blocks/priors but does not estimate its population. See RUST-FITTING.md.

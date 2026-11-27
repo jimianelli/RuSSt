@@ -77,3 +77,10 @@ file compatibility has been claimed; upstream inputs remain reference fixtures.
     SS3 reference fit completed from original inputs, separate from native
     conditional estimation. Full native halibut fit remains unimplemented.
     See HALIBUT-ESTIMATION.md for the dependency list before expanding fitting.
+
+12. DONE (native optimizer, bounded scope): Rust active-set quadratic fitting,
+    114 original-start halibut Q parameters including cumulative blocks and
+    108 actual normal priors. Native convergence/independent solves pass;
+    692 common-point index/prior checks pass. SS3's reference gradient remains
+    above its configured criterion and is explicitly not called converged.
+    See RUST-FITTING.md. Full native population/nonlinear fitting remains next.

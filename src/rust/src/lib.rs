@@ -2,6 +2,7 @@
 use std::slice;
 mod step;
 mod index;
+mod fit;
 pub use step::fleet_step;
 
 pub struct RecruitmentDeviations<'a> {

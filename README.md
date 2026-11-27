@@ -96,3 +96,9 @@ components, not a full native assessment fit.
 native conditional two-q fit against SS3. Run `sh scripts/halibut-estimation.sh`;
 add `--full-ss3` to rerun the separate 559-parameter SS3 reference. This does not
 yet fit the complete halibut model in Rust.
+
+[Fully native conditional fitting](docs/RUST-FITTING.md) now estimates all
+114 halibut catchability/block parameters, with normal priors, using a Rust
+active-set optimizer. Run `sh scripts/halibut-rust-fit.sh`. Its native
+convergence is verified; the SS3 comparison run has an unresolved gradient
+warning, recorded explicitly. This is still a fixed-population conditional fit.

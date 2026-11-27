@@ -38,9 +38,9 @@ including log SD. No bias correction or other index error model is implied.}
 \item{lower, upper}{Bounds on log q, scalar or one per group.}
 }
 \value{
-An optim result with starts, initial/final native predictions and
+A native optimizer result with starts, initial/final predictions and
   losses, and fitted natural-scale q. This is conditional index estimation,
-  not a complete stock-assessment fit.
+  not a complete stock-assessment fit. The optimizer runs entirely in Rust.
 }
 \description{
 Fit conditional group-specific index catchability using native gradients

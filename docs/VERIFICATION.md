@@ -204,3 +204,31 @@ are archived privately and excluded from source staging/package builds.
 Quarto renders seven embedded figures and six tables, with image alt text,
 internal links and no remote asset dependencies checked. Private conditional
 outputs drive the new plot; unchanged historical speed baselines stay separate.
+
+## Native Rust optimizer and 114-parameter halibut Q fit
+
+`fit_log_indices()` now constructs/solves the bounded conditional quadratic in
+Rust, including normal penalties, derivatives and Cholesky linear solves.
+`fit_index_scale()` routes through it; no R optimizer/solver is used in those
+fitting paths. Existing population optimizers remain unchanged. Independent
+R tests verify normal equations, bounded optima, active constraints, multiple
+starts, gradients, Hessians, iteration limits and identification rejection.
+
+The private halibut case fits all 114 Q/block parameters from the original
+starts, preserving 108 actual normal priors and the special unpenalized
+commercial 1984 offset. Native projected gradient is 2.81204e-10, convergence
+code zero, and estimates match an independent R solve within 1e-8. 692 common-
+point prediction/loss/prior checks pass. The SS3 reference reports gradient
+.00757305 above its .0001 criterion; this is explicitly NOT called converged.
+Parameter proximity and objective-change print-bound checks are separate
+numerical evidence, not optimizer or full-model parity. See RUST-FITTING.md.
+
+Latest suite: 11 Rust tests and 496 R expectations pass without test warnings
+or skips. Final source-package check: 0 errors, 1 existing linked Rust runtime
+termination-symbol warning, 0 notes. Logs: `.local/rust-fit-check-final.log`,
+`.local/rust-fit-package-check-final.log`, `.local/halibut-rust-fit-final.log`.
+The earlier documentation percent-macro warnings were corrected before this
+final check. The Quarto report renders eight embedded figures and seven tables;
+new fit plots were visually reviewed and image alt text, internal targets and
+absence of remote assets were checked. Private case data stay outside Git.
+No complete nonlinear/native 559-parameter halibut fit is represented.

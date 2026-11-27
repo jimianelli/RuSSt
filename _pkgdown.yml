@@ -12,6 +12,7 @@ reference:
   contents:
   - index_scale
   - fit_index_scale
+  - fit_log_indices
   - observation_nll
   - multinomial_nll
   - age_composition

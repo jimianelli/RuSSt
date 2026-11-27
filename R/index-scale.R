@@ -92,9 +92,9 @@ index_scale <- function(
 #' @param start_log_q Initial log catchabilities, with the same group ordering
 #'   and scale as the reference model. These are saved in the result.
 #' @param lower,upper Bounds on log q, scalar or one per group.
-#' @return An optim result with starts, initial/final native predictions and
+#' @return A native optimizer result with starts, initial/final predictions and
 #'   losses, and fitted natural-scale q. This is conditional index estimation,
-#'   not a complete stock-assessment fit.
+#'   not a complete stock-assessment fit. The optimizer runs entirely in Rust.
 #' @export
 fit_index_scale <- function(
   start_log_q,
@@ -127,14 +127,18 @@ fit_index_scale <- function(
   ) {
     stop("Log-q starts must lie inside finite matching bounds.")
   }
-  fit <- stats::optim(
+  design <- matrix(0, length(observed), k)
+  design[cbind(seq_along(observed), group)] <- 1
+  fit <- fit_log_indices(
     start_log_q,
-    function(p) fn(p)$objective,
-    function(p) fn(p)$gradient,
-    method = "L-BFGS-B",
+    design,
+    base_prediction,
+    observed,
+    log_sd,
     lower = lower,
     upper = upper,
-    control = list(factr = 1e4, pgtol = 1e-9)
+    weight = weight,
+    likelihood = likelihood
   )
   fit$start_log_q <- start_log_q
   fit$initial <- initial

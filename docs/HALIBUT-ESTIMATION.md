@@ -137,3 +137,11 @@ age-composition terms, environmental links and the rest of the objective.
 These must be ported and verified at common points before fitting all 559
 parameters or claiming a full same-start SS3/Rust comparison. The full SS3
 reference and exact source-start inventory are now available for that work.
+
+## Subsequent Rust optimizer extension
+
+`fit_index_scale()` now uses the Rust optimizer rather than R L-BFGS-B. A new
+114-parameter conditional Q/block fit is described in RUST-FITTING.md. The
+2-q results above remain the earlier comparison; the new SS3 114-parameter
+reference does not meet its reported gradient criterion and is not labeled
+converged. No full native halibut fit has been substituted.

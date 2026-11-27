@@ -450,7 +450,7 @@ Other positive parameter phases are moved to a later phase, preserving their
 initial values and recruitment-bias activation; SS3 stops after phase 1. The
 preparation script audits all 441 numeric parameter rows and the recdev phases.
 The native predictions, likelihood terms and gradients are computed in Rust;
-R supplies bounded optimization. The independently calculated weighted
+Rust supplies bounded optimization. The independently calculated weighted
 log-mean optimum verifies the result and does not replace native fitting.
 
 ```{r}
@@ -506,9 +506,113 @@ sh scripts/halibut-estimation.sh
 sh scripts/halibut-estimation.sh --full-ss3
 ```
 
+## Rust optimizer: 114 catchability parameters
+
+The fitting algorithm itself now runs in Rust. `fit_log_indices()` constructs
+the conditional quadratic objective, normal penalties, gradients and Hessian,
+and solves its bounded optimum with an active-set Newton/Cholesky method.
+R prepares arrays and displays results; it calls neither an optimizer nor a
+linear solver in this fitting path. `fit_index_scale()` now also uses that
+native solver. The population-fitting functions retain their existing R
+optimizers; this is not a general nonlinear halibut optimizer yet.
+
+The actual halibut conditional fit now estimates **114 parameters**: two base
+q values and 112 cumulative block increments. Starts and bounds come from the
+original control, including base log-q -7.5/-7.5 and zero increments. The
+**108** normal increment priors use the original SD .007; the commercial 1984
+increment and the three survey increments have no prior. Special block-year
+coverage and the commercial 1984 upper bound of 5 are preserved.
+
+```{r}
+#| label: native-fit-setup
+#| include: false
+native_fit_available <- file.exists(path(".local","external","iphc-2019-cw-long","fit-qblocks-ss3","ss3.par"))
+if (native_fit_available) {
+  native_fit <- new.env(parent=globalenv())
+  oldwd <- getwd()
+  tryCatch({
+    setwd(root)
+    invisible(capture.output(sys.source("scripts/compare-halibut-rust-fit.R",envir=native_fit)))
+  },finally=setwd(oldwd))
+}
+```
+
+```{r}
+#| label: tbl-rust-fitting
+#| tbl-cap: "The native optimizer's convergence is independently verified. SS3's reported gradient remains above its criterion; that run is not labeled converged. Gradient measures use different parameter mappings and are not directly interchangeable."
+if (native_fit_available) {
+  knitr::kable(data.frame(Item=c("Fitted parameters","Optimizer location","Original base log-q starts","Original delta starts","Convergence criterion met","Achieved stopping measure"),
+    Rust=c("114","Rust","-7.5 / -7.5","All zero","Yes",formatC(native_fit$fit$projected_gradient,format="e",digits=2)),
+    SS3=c("114","ADMB / SS3","-7.5 / -7.5","All zero","No",formatC(native_fit$s$gradient,format="e",digits=2))))
+} else {
+  cat("Private 114-parameter reference output is absent; run scripts/halibut-rust-fit.sh.")
+}
+```
+
+The native solve takes two iterations here and matches an independent R
+normal-equation solution within 1e-8; the R calculation is a verification
+oracle only. Box-constrained synthetic tests exercise coupled active bounds,
+multiple starts, nonzero gradients and iteration exhaustion. Unidentified
+models are rejected. The native stopping check is the projected-gradient
+infinity norm, not a fixed number of successful-looking iterations.
+
+```{r}
+#| label: fig-rust-fitting
+#| fig-cap: "Conditional index fitting with all 114 Q/block parameters. Blue and orange curves nearly overlap, but the SS3 run has an unresolved gradient warning. Population and selection coefficients are fixed at the original-start model; these are not full-assessment fitted population trajectories."
+#| fig-alt: "Native 114-parameter and SS3 conditional fitted predictions nearly overlap for the commercial and survey indices. Observations are shown as dark points."
+#| fig-width: 9
+#| fig-height: 5.6
+if (native_fit_available) {
+  z<-data.frame(year=native_fit$p$index$Yr,
+    fleet=factor(native_fit$p$index$Fleet,levels=c(1,6),labels=c("Commercial biomass index","Survey numbers index")),
+    observed=native_fit$p$observed,native=native_fit$fit$prediction,ss3=native_fit$f$Exp)
+  print(ggplot(z,aes(x=year))+
+    geom_point(aes(y=observed),color="#333D43",size=1.2)+
+    geom_line(aes(y=native,color="RuSSt / R",linetype="RuSSt / R"),linewidth=.8)+
+    geom_line(aes(y=ss3,color="ADMB / SS3",linetype="ADMB / SS3"),linewidth=.8)+
+    facet_wrap(~fleet,ncol=1,scales="free_y")+
+    scale_color_manual(values=engine_colors)+
+    scale_linetype_manual(values=c("RuSSt / R"="solid","ADMB / SS3"="longdash"))+
+    labs(x="Year",y="Index in each fleet's original units",color=NULL,linetype=NULL))
+} else {
+  cat("Private conditional reference is not present on this machine.")
+}
+```
+
+**692 common-point checks pass**: 584 prediction/loss checks at the original
+and SS3 fitted points, plus 108 individual normal-prior terms. Maximum parameter
+difference is 7.27e-7, compared with propagated coefficient-print bounds plus a
+separately declared 1e-5 optimizer allowance. Noncumulative-block and omitted-
+prior controls fail as intended. Parameter proximity is not being substituted
+for a convergence test.
+
+::: {.callout-warning title="SS3 reference convergence limitation"}
+The default SS3 run completes with reported gradient **0.007573**, above its
+configured **0.0001** threshold. It is **not called converged**. Tighter command
+arguments and a diagnostic continuation using only ADMB's own results did not
+resolve that warning; neither replaced the reproducible original-start run.
+The native solution meets its own criterion and matches the independently
+solved conditional quadratic. No native optimum was inserted into SS3.
+:::
+
+Native index-plus-Q-prior objective is 853.73190055, while the SS3 total is
+6008.52460081, which includes unchanged age/recruitment terms. The common-point
+objective-change discrepancy is -0.0010782 and lies within the propagated
+printed-coefficient interval. These totals have different scopes; this is not
+full-objective or full-model parity. No new full-assessment speed claim is made.
+
+The full 559-parameter native halibut fit remains unimplemented. The optimizer
+now supplies a tested fitting component; population-rate solving, initialization,
+selection, recruitment and remaining likelihoods still need native verification.
+See [the Rust fitting evidence](RUST-FITTING.md).
+
+```{.bash}
+sh scripts/halibut-rust-fit.sh
+```
+
 ## Verification and next development
 
-The checkpoint has **9 Rust tests and 441 R expectations passing** without test
+The checkpoint has **11 Rust tests and 496 R expectations passing** without test
 warnings or skips. The installed-package example and both pinned executable
 replays pass. The source-package check has no errors or notes and one existing
 warning about linked Rust runtime termination symbols. Linux/Windows have not
