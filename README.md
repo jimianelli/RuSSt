@@ -138,3 +138,16 @@ the full-fit timing comparison, current source-line counts and Rust code links.
 New R sessions started in this checkout use `.local/library` through the
 project-local `.Rprofile`. For an existing session, set `.libPaths` as in the
 example above before loading RuSSt; restart first if an older namespace is loaded.
+
+## Halibut worked vignette
+
+[The Quarto vignette](docs/halibut-vignette.qmd) runs the installed native fit,
+links equations to extracted Rust code, plots population/age predictions, and
+exports the optimum through a fixed-parameter SS3 report into r4ss. Run
+`sh scripts/halibut-vignette.sh`, then open
+`.local/reports/halibut-vignette.html`. It also produces a standard r4ss HTML
+plot gallery. The report reader is pinned in a separate local R library; recreate
+it with `sh scripts/prepare-vignette-r4ss.sh`. The existing input adapter uses
+r4ss 1.44.0 and the reporting stage explicitly switches to local 1.56.0; see the
+vignette for this temporary compatibility boundary. Original inputs and global
+R libraries are unchanged.

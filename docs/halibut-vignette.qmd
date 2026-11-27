@@ -1,0 +1,492 @@
+---
+title: "Fit Pacific halibut with RuSSt"
+subtitle: "Equations, native Rust code, and an r4ss reporting bridge"
+format:
+  html:
+    toc: true
+    number-sections: true
+    embed-resources: true
+    code-fold: false
+    code-tools: true
+    theme: cosmo
+execute:
+  echo: true
+  message: false
+  warning: true
+---
+
+```{r}
+#| include: false
+root <- normalizePath(if (file.exists('../DESCRIPTION')) '..' else '.')
+knitr::opts_knit$set(root.dir = root)
+.libPaths(c(file.path(root, '.local/library'), .libPaths()))
+library(RuSSt)
+private <- file.path(root, '.local/external/iphc-2019-cw-long')
+output <- file.path(root, '.local/reports')
+dir.create(output, recursive = TRUE, showWarnings = FALSE)
+rust <- readLines(file.path(root, 'src/rust/src/halibut.rs'))
+show_rust <- function(first, last = first, file = rust) {
+  begin <- grep(first, file, fixed = TRUE)
+  end <- grep(last, file, fixed = TRUE)
+  stopifnot(length(begin) == 1L, length(end) == 1L, end >= begin)
+  cat('```rust\n', paste(file[begin:end], collapse = '\n'), '\n```\n', sep = '')
+}
+```
+
+## What this example does
+
+This vignette executes the **installed RuSSt package**, fits the supported
+2019 coastwide-long Pacific halibut configuration from its original SS3 starts,
+and plots native Rust predictions. It then exports the fitted vector for a
+**fixed-parameter SS3 reporting run**, which r4ss can read. The model is annual,
+one area, two sexes, ages 0–30 with a 30+ group, five catch-driven Pope fisheries
+and one survey, over 1888–2019. It uses empirical weights/fecundity, recruitment
+deviations, time blocks, age error and joint-sex age compositions.
+
+The laptop inputs are not redistributed. Rendering requires the staged original
+`halibut.dat`, `halibut.ctl`, `wtatage.ss`, `starter.ss`, and `forecast.ss`, the
+project-installed RuSSt package, compatible r4ss, and pinned SS3 executable. The reporting
+bridge also uses an existing matching `ss3.par` layout from `fit-full-ss3`.
+This is a supported configuration, not a general SS3 replacement; uncertainty,
+other configurations and native management forecasts remain unfinished.
+
+The compatible report-reader build is already installed locally on this laptop.
+To recreate that project-local dependency, run
+`sh scripts/prepare-vignette-r4ss.sh` (requires network and existing R dependencies;
+does not update global packages). The input adapter still requires the original
+r4ss 1.44.0 in the normal library.
+
+From the repository root:
+
+```bash
+sh scripts/halibut-vignette.sh
+open .local/reports/halibut-vignette.html
+```
+
+## Read and fit in R
+
+In a new R session started in the project, `.Rprofile` adds `.local/library`.
+In an existing session, prepend that path before loading RuSSt. The following
+code is executed during rendering; it does not substitute an R population model.
+
+```{r}
+.libPaths(c(normalizePath('.local/library'), .libPaths()))
+library(RuSSt)
+private <- normalizePath('.local/external/iphc-2019-cw-long')
+output <- normalizePath('.local/reports')
+model <- read_halibut(file.path(private, 'original'))
+fit <- fit_halibut(model, parameters = model$start, threads = 8L)
+print(fit)
+stopifnot(fit$convergence == 0L, fit$n_estimated == 559L,
+          fit$n_independent == 558L, fit$projected_gradient <= 1e-6)
+saveRDS(fit, file.path(output, 'halibut-vignette-fit.rds'))
+knitr::kable(head(fit$estimates, 10), digits = 6, row.names = FALSE)
+```
+
+There are 606 stored slots, 559 active entries and 47 fixed entries. Main
+1925–2013 recruitment deviations sum to zero, leaving 558 independent
+coordinates. Four future deviations can remain zero at their penalty optimum.
+Use `View(fit$estimates)` for the complete estimated vector.
+
+## Population equations and the code that applies them
+
+Code blocks below are extracted directly from the current Rust source at render
+time. Rust uses zero-based parameter indices; the R vector uses one-based
+indices. `S` is either a numeric scalar or the reverse-mode AD scalar, so the
+same population code supplies both predictions and derivatives. The compact
+source blocks scroll horizontally where needed.
+
+### Initial equilibrium and plus group
+
+For sex $s$, let $\pi_s$ be the recruitment fraction and $M_s$ natural mortality.
+Before initial cohort deviations, unfished numbers are
+
+$$
+N^0_{a,s}=R_0\pi_s e^{-M_s a}\quad (a<30),\qquad
+N^0_{30+,s}=\frac{R_0\pi_s e^{-30M_s}}{1-e^{-M_s}}.
+$$ {#eq-initial}
+
+The unfished reference $B_0=\sum_a N^0_{a,F}f_{1888,a}$ uses female empirical
+fecundity weights, before the initial early-cohort deviations. This is spawning
+output in the input's fecundity units, not automatically total biomass in tonnes.
+
+```{r}
+#| echo: false
+#| results: asis
+show_rust('let mut state=vec!', 'for a in 1..30')
+```
+
+### Spawning and Beverton–Holt recruitment
+
+January spawning precedes insertion of this year's recruits. Age-zero fish do
+not contribute to spawning here. With $\epsilon_y$ the recruitment deviation,
+$E_y$ the environmental series, $\beta$ its coefficient and $b_y$ the configured
+bias adjustment, the implemented equations are
+
+$$
+B_y=\sum_a N_{y,a,F}f_{y,a},\quad \widetilde B_y=B_y+0.1,
+\qquad
+R_y=\frac{4hR_0\widetilde B_y}
+ {B_0(1-h)+(5h-1)\widetilde B_y}
+ \exp\left(\mu_R+\beta E_y+\epsilon_y-\tfrac12\sigma_R^2 b_y\right).
+$$ {#eq-recruitment}
+
+The small `+0.1` is the explicit SS3 convention reproduced by this configuration.
+The annual January spawn/settlement timing is the supported cohort convention;
+no extra one-year lag is inserted. `p[22]` is $\log R_0$, `p[23]` is $h$,
+`p[24]` is $\sigma_R$, `p[25]` is $\mu_R$, and `p[27]` is $\beta$.
+
+```{r}
+#| echo: false
+#| results: asis
+show_rust('let b=(0..A)', 'recruits[y]=rec;')
+```
+
+### Selectivity and annual blocks
+
+The double-normal ascending and descending limbs, before endpoint rescaling,
+are $A_a=\exp[-(a-p)^2/u]$ and $D_a=\exp[-(a-p_2)^2/d]$.
+Smooth joins $J(t)=\operatorname{logit}^{-1}[20t/(|t|+1)]$ combine the limbs
+and plateau:
+
+$$
+s_a=A_a^*(1-J(a-p))+J(a-p)
+ \{P[1-J(a-p_2)]+D_a^*J(a-p_2)\}.
+$$ {#eq-selection}
+
+Here $A_a^*,D_a^*$ include configured initial/final endpoint rescaling;
+$P$ is the sex-specific apical value. Sex offsets, sentinel endpoints and
+cumulative time blocks are also applied, rather than using only the two simple
+Gaussian limbs. The actual limb and blend implementation is:
+
+```{r}
+#| echo: false
+#| results: asis
+show_rust('let t=S::constant(a as f64)', 'out[a]=asc*')
+```
+
+### Pope catches, survival and ageing
+
+This halibut configuration uses **Pope**, rather than Baranov, catches. Let
+$X_{y,a,s}=N_{y,a,s}e^{-M_s/2}$ and $w_{y,f,a,s}$ be empirical catch weights.
+In the ordinary uncapped region,
+
+$$
+V_{y,f}=\sum_{a,s}X_{y,a,s}s_{y,f,a,s}w_{y,f,a,s},\quad
+u_{y,f}\simeq C^{obs}_{y,f}/V_{y,f},\quad
+C^N_{y,f,a,s}=u_{y,f}X_{y,a,s}s_{y,f,a,s}.
+$$ {#eq-catch}
+
+The source includes a $10^{-7}$ denominator stabilizer and a smooth 0.8
+exploitation cap, with crash penalties. The summed removals also receive that
+cap before survival. For capped total midyear removals $D_{y,a,s}$,
+
+$$
+S_{y,a,s}=N_{y,a,s}e^{-M_s}-D_{y,a,s}e^{-M_s/2},\quad
+N_{y+1,a+1,s}=S_{y,a,s}\ (a<29),\quad
+N_{y+1,30+,s}=S_{y,29,s}+S_{y,30+,s}.
+$$ {#eq-survival}
+
+```{r}
+#| echo: false
+#| results: asis
+show_rust('let vulnerable=', 'let a=k/2;next[')
+```
+
+## Observation likelihoods
+
+### Indices
+
+For observation $i$, $\widehat I_i=q_{y,f}\sum_{a,s}
+N_{y,a,s}e^{-Z_{y,a,s}t_i}s_{y,f,a,s}w^*_{y,f,a,s}$, with the explicit
+small selected-abundance stabilizer shown below. $w^*$ is weight for biomass
+indices and 1 for number indices. The negative-timing code uses natural
+midyear survival instead. The native annual $Z=-\log(S/N)$ follows Pope
+removals; this is not an independently fitted continuous fishing mortality.
+
+$$
+\ell_I=\sum_i\left\{\frac12
+ \left[\frac{\log\widehat I_i-\log I_i^{obs}}{\sigma_i}\right]^2
+ +\log\sigma_i\right\}.
+$$ {#eq-index}
+
+```{r}
+#| echo: false
+#| results: asis
+show_rust('let mut selected=', 'let q=working[')
+```
+
+### Integrated age observations
+
+Selected abundance at the observation time is multiplied by the configured
+age-error matrix $E_{a,b}$ and handled by sex before normalization:
+$\widetilde p_{i,s,b}=\sum_a N_{y,a,s}e^{-Zt_i}s_{y,f,a,s}E_{a,b}$.
+Combined sexes are summed; joint-sex observations retain both sets of bins.
+Observed tails at or below 0.001 are pooled, corresponding predicted tails are
+pooled, `addtocomp = 0.0001` is added in retained bins, then both vectors are
+renormalized. These are processed vectors $o_{ib},p_{ib}$ in
+
+$$
+\ell_{A,i}=N_i^{eff}\sum_{b:o_{ib}>0}o_{ib}\log(o_{ib}/p_{ib}),\qquad
+N_i^{eff}=\max(N_i\,v_f,N_{min,f}).
+$$ {#eq-age}
+
+This includes the observed-data offset. Raw-bin cross entropy would give a
+different objective. This fixture has unit likelihood lambdas.
+
+```{r}
+#| echo: false
+#| results: asis
+show_rust('for sex in 0..2{for a in 0..A{let k=2*a+sex;', 'if sexcode==0')
+show_rust('let os=obs.iter().sum::<f64>();let ps=pred.iter().copied().sum::<S>();let mut loss=',
+          'ageout[i*(4*B+1)+4*B]=loss;')
+```
+
+The total objective adds recruitment deviation penalties (including bias-adjusted
+$\log\sigma_R$ terms), configured normal priors and crash penalties to the index
+and age terms. `B0` and `R0` are diagnostics, not extra objective components.
+
+```{r}
+knitr::kable(data.frame(component = names(fit$prediction$components),
+                       value = unname(fit$prediction$components)), digits = 8)
+```
+
+### Automatic derivatives and fitting
+
+Reverse mode accumulates the chain rule
+$\bar x_j\mathrel{+}=\bar x_i\,\partial x_i/\partial x_j$ backwards through
+native arithmetic. The optimizer uses bounded BFGS history, a zero-sum
+projection, line search, and a damped Fisher preconditioner. Objective gradients
+are automatic derivatives; preconditioner feature derivatives and initial
+curvature scaling use finite differences. Thus not every optimizer calculation
+is AD. The stopping gradient has different scaling from ADMB's criterion.
+
+```{r}
+#| echo: false
+#| results: asis
+show_rust('pub fn value_gradient(', 'if g.iter().any(')
+show_rust('pub fn backward(', 'adj.truncate(inputs);',
+          readLines(file.path(root, 'src/rust/src/ad.rs')))
+show_rust('let active=', file = readLines(file.path(root, 'src/rust/src/halibut_fit.rs')))
+```
+
+## Native predictions
+
+```{r}
+#| label: fig-population
+#| fig-cap: "Spawning output and realized recruitment calculated by Rust at its optimum."
+#| fig-alt: "Two annual time-series panels showing native spawning output and realized recruitment from 1888 to 2019."
+#| fig-width: 9
+#| fig-height: 4
+old <- par(mfrow = c(1, 2), mar = c(4, 4, 2, 1))
+plot(model$years, fit$prediction$spawning_biomass, type = 'l',
+     xlab = 'Year', ylab = 'Spawning output (input fecundity units)')
+plot(model$years, fit$prediction$recruitment, type = 'l',
+     xlab = 'Year', ylab = 'Recruitment (input number units)')
+par(old)
+```
+
+```{r}
+#| label: fig-age-fit
+#| fig-cap: "One joint-sex age observation, using the actual processed bins in the likelihood."
+#| fig-alt: "Observed and predicted processed age proportions for the first joint-sex halibut observation, with female and male bins concatenated."
+i <- which(model$age$Gender == 3)[1]
+stopifnot(!is.na(i))
+matplot(1:48, cbind(fit$prediction$age_observed[i, ],
+                   fit$prediction$age_prediction[i, ]), type = 'b',
+        pch = c(1, 16), lty = c(0, 1), col = c('#AA4400', '#006699'),
+        xlab = 'Processed bin: female 2–25, then male 2–25',
+        ylab = 'Proportion', main = paste('Year', model$age$Yr[i]))
+abline(v = 24.5, lty = 3)
+legend('topright', c('Observed', 'Rust'), pch = c(1, 16),
+       lty = c(0, 1), col = c('#AA4400', '#006699'), bty = 'n')
+```
+
+## Importing the fitted result into r4ss
+
+[`r4ss::SS_output()`](https://r4ss.github.io/r4ss/reference/SS_output.html)
+reads SS3 report files, not a RuSSt RDS object. The tested route below exports
+**all 606 Rust slots**, uses SS3 **v3.30.26** as a report generator at that point
+(`-stopph 0 -nohess`), and then imports its reports. No SS3 estimation is
+performed. Reports include SS3-only reference/forecast calculations; they do
+not establish native Rust support for those quantities. No covariance matrix
+or uncertainty is available from this run.
+
+The export uses the existing configuration-specific parameter layout helper.
+All inputs and reports go into a separate ignored working directory. Original
+assessment inputs and the independent SS3 fitted run are preserved.
+
+```{r}
+source('scripts/halibut-parameter-file.R')
+run <- file.path(output, 'halibut-vignette-ss3')
+dir.create(run, recursive = TRUE, showWarnings = FALSE)
+files <- c('starter.ss', 'halibut.dat', 'halibut.ctl', 'forecast.ss', 'wtatage.ss')
+stopifnot(all(file.copy(file.path(private, 'original', files), run,
+                       overwrite = TRUE)))
+starter <- readLines(file.path(run, 'starter.ss'), warn = FALSE)
+j <- grep('Initial values:', starter, fixed = TRUE)
+stopifnot(length(j) == 1L)
+starter[j] <- sub('^[[:space:]]*0', '1', starter[j]) # read ss3.par
+writeLines(starter, file.path(run, 'starter.ss'))
+lines <- readLines(file.path(private, 'fit-full-ss3/ss3.par'))
+put <- function(label, values) {
+  at <- match(paste0('# ', label, ':'), lines)
+  stopifnot(!is.na(at))
+  lines[at + 1L] <<- paste(sprintf('%.17g', values), collapse = ' ')
+}
+p <- fit$par
+for (j in 1:22) put(paste0('MGparm[', j, ']'), p[j])
+for (j in 1:6) put(paste0('SRparm[', j, ']'), p[22 + j])
+for (j in 1:114) put(paste0('Q_parm[', j, ']'), p[28 + j])
+for (j in 1:299) put(paste0('selparm[', j, ']'), p[142 + j])
+put('recdev_early', p[442:507])
+put('recdev1', p[508:596])
+put('Fcast_recruitments', p[597:606])
+writeLines(lines, file.path(run, 'ss3.par'))
+stopifnot(max(abs(halibut_parameter_file(file.path(run, 'ss3.par')) - p)) < 1e-13)
+```
+
+Verify the pinned binary before generating reports. The checksum is checked
+against the committed manifest, rather than whichever SS3 happens to be on PATH.
+
+```{r}
+ss3 <- normalizePath('.local/ss3/ss3')
+local({
+  previous <- setwd('.local/ss3')
+  on.exit(setwd(previous))
+  stopifnot(system2('shasum', c('-a', '256', '-c',
+                              '../../docs/ss3-binary-sha256.txt')) == 0L)
+})
+local({
+  previous <- setwd(run)
+  on.exit(setwd(previous))
+  unlink(c('Report.sso', 'CompReport.sso', 'covar.sso'))
+  status <- system2(ss3, c('-nohess', '-stopph', '0'),
+                    stdout = 'run.log', stderr = 'run-stderr.log')
+  stopifnot(status == 0L, file.exists('Report.sso'))
+})
+# SS3 rewrites ss3.par at limited decimal precision.
+par_roundtrip_error <- max(abs(halibut_parameter_file(file.path(run, 'ss3.par')) - p))
+stopifnot(par_roundtrip_error < 1e-9)
+header <- readLines(file.path(run, 'ss3.par'), n = 1)
+reported_objective <- as.numeric(sub(
+  '.*Objective function value = ([^ ]+).*', '\\1', header))
+stopifnot(abs(reported_objective - fit$value) < 1e-7)
+cat('SS3 report objective minus native:', reported_objective - fit$value, '\n')
+cat('Maximum parameter rewrite rounding:', par_roundtrip_error, '\n')
+```
+
+The laptop's older r4ss 1.44.0 fails to parse this SS3 release. This vignette
+uses project-local r4ss 1.56.0 from official commit
+`c5d7e20b484b91f3080eeb9d9cddc0127948b460`, without changing the global library.
+The existing halibut input adapter uses the laptop's r4ss 1.44.0 conventions.
+After fitting, the code switches to project-local r4ss for reporting. The already
+prepared Rust model is unaffected. This explicit two-version bridge is temporary;
+a single-version input/output adapter is remaining work. Warnings remain visible.
+
+```{r}
+# The model above was prepared using the existing r4ss 1.44.0 adapter.
+unloadNamespace('r4ss')
+.libPaths(c(file.path(root, '.local/r4ss-vignette-library'), .libPaths()))
+library(r4ss)
+stopifnot(packageVersion('r4ss') == '1.56.0')
+replist <- SS_output(dir = run, covar = FALSE, forecast = FALSE,
+                     verbose = FALSE, printstats = FALSE)
+saveRDS(replist, file.path(output, 'halibut-vignette-r4ss.rds'))
+cat('r4ss version:', as.character(packageVersion('r4ss')), '\n')
+cat('Imported time-series rows:', nrow(replist$timeseries), '\n')
+stopifnot(nrow(replist$timeseries) > 0L)
+```
+
+Validate commensurate annual spawning output and recruitment after import;
+report printing limits exact decimal agreement. The full existing integration
+suite additionally checks numbers, catches, indices, selection, processed age
+bins and likelihoods at three parameter points.
+
+```{r}
+ts <- subset(replist$timeseries, Era == 'TIME' & Yr %in% model$years)
+ts <- ts[match(model$years, ts$Yr), ]
+stopifnot(nrow(ts) == 132L, identical(as.integer(ts$Yr), model$years))
+source('tests/testthat/helper-ss3-fished.R')
+compare <- function(metric, native, reported) {
+  bound <- ss3_print_bound(reported)
+  stopifnot(all(abs(native - reported) <= bound))
+  data.frame(metric, values = length(native),
+             max_absolute_difference = max(abs(native - reported)),
+             max_fraction_of_print_bound = max(abs(native - reported) / bound))
+}
+checks <- rbind(
+  compare('Spawning output', fit$prediction$spawning_biomass, ts$SpawnBio),
+  compare('Recruitment', fit$prediction$recruitment, ts$Recruit_0))
+# A wrong year alignment must not pass the same check.
+stopifnot(any(abs(fit$prediction$recruitment[-1] - ts$Recruit_0[-132]) >
+                ss3_print_bound(ts$Recruit_0[-132])))
+knitr::kable(checks, digits = 6, row.names = FALSE)
+```
+
+To generate the standard r4ss plots from this imported object:
+
+```{r}
+SS_plots(replist, plot = c(3, 11, 17), uncertainty = FALSE,
+         forecastplot = FALSE, png = TRUE, html = TRUE,
+         dir = run, printfolder = 'r4ss-plots', verbose = FALSE, res = 100)
+# open file.path(run, 'r4ss-plots', '_SS_output.html')
+```
+
+The numbered sets are time series, indices, and age-composition fits; see the
+[official plot documentation](https://github.com/r4ss/r4ss/blob/main/R/SS_plots.R).
+The plotting call above is executed during rendering. Its HTML gallery is
+[available locally](halibut-vignette-ss3/r4ss-plots/_SS_output.html). The next
+figure compares the imported r4ss time series with native predictions.
+
+```{r}
+#| label: fig-r4ss-bridge
+#| fig-cap: "Rust estimates reported through SS3 and imported into r4ss; points are every fifth year."
+#| fig-alt: "Native spawning output curve with overlapping r4ss points from the fixed-parameter SS3 report."
+plot(model$years, fit$prediction$spawning_biomass, type = 'l', col = '#006699',
+     xlab = 'Year', ylab = 'Spawning output (input fecundity units)')
+j <- seq(1, nrow(ts), by = 5)
+points(ts$Yr[j], ts$SpawnBio[j], pch = 1, col = '#AA4400')
+legend('topleft', c('Native Rust', 'SS3 reports via r4ss'),
+       col = c('#006699', '#AA4400'), lty = c(1, 0), pch = c(NA, 1), bty = 'n')
+```
+
+## Timings and source size
+
+```{r}
+#| label: tbl-vignette-timing
+#| tbl-cap: "Recorded full-fit benchmark: three repeated batches per workflow, all converged."
+timing <- read.csv('docs/benchmarks/halibut-full/summary.csv')
+knitr::kable(timing, digits = 3, row.names = FALSE)
+```
+
+The fresh-process Rust workflow was about 9 times faster here. Rust estimates
+all active entries simultaneously; SS3 uses the original phases and generates
+its standard reports and forecasts. This is a workflow comparison, not an
+isolated comparison of programming languages. The current vignette's fit time
+is printed above; its reporting bridge is excluded from those benchmark fits.
+
+```{r}
+#| label: tbl-vignette-source
+#| tbl-cap: "Recorded source size; physical lines include comments and blanks."
+knitr::kable(read.csv('docs/benchmarks/halibut-full/source-lines.csv'),
+             row.names = FALSE)
+```
+
+The complete SS3 templates cover many more features and reporting paths.
+Rust's dense formatting also puts several statements on some lines. External
+r4ss, R, Rust standard-library and ADMB framework sources are excluded. These
+are recorded counts from the benchmark checkpoint, not a feature-equivalence
+measure.
+
+## Reproducibility and limits
+
+The pinned executable/source provenance is in `docs/UPSTREAM.md`; the executable
+is separately licensed and not linked into RuSSt. The numerical conventions and
+verification history are in `docs/VERIFICATION.md`. The bridge uses existing
+project files and no remote service or system installation.
+
+The report and RDS files remain under ignored `.local/reports` because they
+contain laptop assessment inputs/results. The committed QMD contains the
+workflow and code. Run the broader existing checks with `sh scripts/check.sh`
+and the full SS3 comparison with `sh scripts/halibut-full-fit.sh`.

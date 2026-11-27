@@ -315,3 +315,33 @@ No complete nonlinear/native 559-parameter halibut fit is represented.
   warnings or skips. Package check: 0 errors, 1 existing Rust-runtime-symbol
   warning, 0 notes. Benchmark timings are the recorded repeated baseline;
   visibility changes do not replace the native numerical implementation.
+
+## Executed halibut Quarto vignette — 2026-11-27
+
+- `sh scripts/halibut-vignette.sh` runs an installed native full fit from the
+  original starts; convergence 0, 559 active entries, 558 independent coordinates
+  and projected gradient below 1e-6. Visible Rust excerpts are extracted from
+  source and paired with initialization, Beverton–Holt, selectivity, Pope catch,
+  ageing, index, age-composition and reverse-chain-rule equations.
+- All 606 parameter slots round-trip before SS3 to within 1e-13. Pinned binary
+  checksum is checked. `-nohess -stopph 0` generates reports without refitting;
+  SS3's rewritten parameters differ by at most 4.561e-11 due to print precision,
+  and its objective agrees within 1e-7. The one active dummy reported by this
+  fixed-point run is not a new 559-parameter SS3 fit.
+- The global r4ss 1.44.0 cannot parse this release's reports. Official r4ss 1.56.0
+  commit c5d7e20b484b91f3080eeb9d9cddc0127948b460 was installed into ignored
+  `.local/r4ss-vignette-library`, with no global updates. Input preparation
+  retains old-reader conventions; the vignette explicitly unloads that reader
+  and switches to the local version for reports. A unified modern reader is
+  still needed; current modern input reading is not claimed supported.
+- r4ss import and `SS_plots(plot=c(3,11,17))` execute successfully. All 264
+  annual spawning-output/recruitment comparisons pass six-significant-digit
+  print bounds (maximum bound fractions 0.99736 and 0.99684). A one-year
+  recruitment misalignment is rejected. The native and imported curves are
+  plotted together; the report contains three embedded figures and equations.
+- Generated HTML, RDS, SS3 reports and r4ss plot gallery remain in ignored
+  `.local/reports`; the QMD and reproduction scripts are versioned. No native
+  model, optimizer or package API changed in this documentation milestone.
+- Post-documentation installed checks: 15 Rust tests and 579 R expectations,
+  zero failures, warnings or skips. Final HTML validation confirms three embedded
+  figures, seven labeled equations, Rust excerpts and the local plot-gallery link.
