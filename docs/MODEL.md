@@ -108,3 +108,22 @@ from original starts with native AD and a native bounded optimizer; one
 main-recruitment zero-sum constraint leaves 558 independent coordinates.
 The default single-fleet APIs remain unchanged. See HALIBUT-FULL-FIT.md for
 source conventions, common-point/fit evidence and unsupported options.
+
+## Generalized conditional kernels for Pacific cod
+
+`hybrid_step()` adds dimension-independent annual multi-group/multi-fleet
+continuous fishing mortality tuned from retained catches. It implements method-3
+initialization, a fixed iteration count, shared Z, retained/dead distinctions,
+smooth F caps, Baranov removals and the plus group. It accepts supplied biology,
+selection and recruitment. Fixed/tuned mixed fleets, catch multipliers and
+seasonal integration are unsupported. `composition_projection()` projects
+supplied abundance through a state-by-bin kernel and supports raw zero observed
+bins, explicit add-to constants and adjusted N/floors/lambda; it does not generate
+growth kernels or compress tails. `fit_index_variance()` profiles two conditional
+survey parameters in Rust with additive log SD (SS3 convention), not a general
+population optimizer. Existing annual/halibut defaults are unchanged.
+
+The Pacific cod worked example is a conditional 50-year replay and matched
+conditional two-parameter fit, not the complete 178-entry original model.
+See [PACIFIC-COD.md](PACIFIC-COD.md) and the executed QMD for the precise
+SS3-supplied inputs and the remaining native growth/initialization/likelihood work.

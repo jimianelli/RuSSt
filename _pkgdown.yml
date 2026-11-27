@@ -5,6 +5,7 @@ reference:
   - read_halibut
   - halibut_gradient
   - halibut_objective
+  - hybrid_step
   - pope_step
   - fleet_step
   - annual_model
@@ -15,6 +16,8 @@ reference:
   - synthetic_example
 - title: Explicit likelihood kernels
   contents:
+  - composition_projection
+  - fit_index_variance
   - index_scale
   - fit_index_scale
   - fit_log_indices

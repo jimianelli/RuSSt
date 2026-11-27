@@ -1,0 +1,16 @@
+"method","batch","seconds","repetitions"
+"SS3 original full 178-entry fit, fresh process",1,16.929,1
+"SS3 original fixed-point reports, fresh process",1,0.279999999999998,1
+"SS3 conditional 2-entry fit plus reports, fresh process",1,0.710000000000001,1
+"Rust 50-year conditional replay, resident R",1,0.0101000000000001,20
+"Rust conditional 2-entry index fit, resident R",1,0.000145999999999997,1000
+"SS3 original full 178-entry fit, fresh process",2,16.754,1
+"SS3 original fixed-point reports, fresh process",2,0.227999999999994,1
+"SS3 conditional 2-entry fit plus reports, fresh process",2,0.706000000000003,1
+"Rust 50-year conditional replay, resident R",2,0.0101499999999998,20
+"Rust conditional 2-entry index fit, resident R",2,0.000147000000000006,1000
+"SS3 original full 178-entry fit, fresh process",3,16.848,1
+"SS3 original fixed-point reports, fresh process",3,0.246000000000002,1
+"SS3 conditional 2-entry fit plus reports, fresh process",3,0.680999999999997,1
+"Rust 50-year conditional replay, resident R",3,0.00995000000000026,20
+"Rust conditional 2-entry index fit, resident R",3,0.000146999999999998,1000

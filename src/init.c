@@ -20,7 +20,13 @@ extern void russt_halibut_gradient(int*,double*,double*,double*,double*,double*,
 extern void russt_halibut_fit(int*,double*,double*,double*,double*,double*,int*,double*,double*,int*);
 extern void russt_halibut(int*,double*,double*,int*,double*,int*);
 extern void russt_pope_step(int*,int*,int*,double*,double*,double*,double*,double*,double*,double*,double*,double*,double*,double*,double*,double*,double*,double*,double*,int*);
+extern void russt_hybrid(int*,int*,int*,double*,double*,double*,double*,double*,double*,double*,double*,double*,double*,double*,double*,double*,double*,double*,int*);
+extern void russt_projection(int*,int*,double*,double*,double*,double*,double*,double*,double*,int*);
+extern void russt_index_variance(int*,double*,double*,double*,double*,double*,int*);
 static const R_CMethodDef methods[] = {
+  {"russt_hybrid", (DL_FUNC) &russt_hybrid, 19, NULL},
+  {"russt_projection", (DL_FUNC) &russt_projection, 10, NULL},
+  {"russt_index_variance", (DL_FUNC) &russt_index_variance, 7, NULL},
   {"russt_halibut_gradient", (DL_FUNC) &russt_halibut_gradient, 7, NULL},
   {"russt_halibut_fit", (DL_FUNC) &russt_halibut_fit, 10, NULL},
   {"russt_halibut", (DL_FUNC) &russt_halibut, 6, NULL},

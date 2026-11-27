@@ -17,4 +17,4 @@ case $(uname -s) in
 esac
 export CARGO RUSTC RUST_LIBS
 # R handles quoting correctly for absolute executable paths, including spaces.
-"${R_HOME}/bin/Rscript" -e 'x <- readLines("src/Makevars.in"); for (k in c("CARGO", "RUSTC", "RUST_LIBS")) x <- gsub(paste0("@", k, "@"), Sys.getenv(k), x, fixed=TRUE); writeLines(x, "src/Makevars")'
+"${R_HOME}/bin/Rscript" -e 'x <- readLines("src/Makevars.in"); for (k in c("CARGO", "RUSTC", "RUST_LIBS")) x <- gsub(paste0("@", k, "@"), Sys.getenv(k), x, fixed=TRUE); x <- gsub("@RUST_SOURCES@", paste(sub("^src/", "", list.files("src/rust/src", pattern="[.]rs$", full.names=TRUE)), collapse=" "), x, fixed=TRUE); writeLines(x, "src/Makevars")'

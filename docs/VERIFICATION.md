@@ -345,3 +345,59 @@ No complete nonlinear/native 559-parameter halibut fit is represented.
 - Post-documentation installed checks: 15 Rust tests and 579 R expectations,
   zero failures, warnings or skips. Final HTML validation confirms three embedded
   figures, seven labeled equations, Rust excerpts and the local plot-gallery link.
+
+## Pacific cod conditional milestone — 2026-11-27
+
+- The supplied Downloads/ebspcod inputs and executable are SHA256-pinned in
+  pacific-cod-manifest.csv, staged privately and never run in Downloads.
+  Reports identify v3.30.26.00 fast(opt), ADMB 13.2; its checksum differs from
+  the earlier official binary. Full build provenance is not claimed.
+- New installed public paths: hybrid_step(), composition_projection(), and
+  fit_index_variance(). Hybrid solves annual multi-fleet shared Z with the
+  original finite iteration count and smooth caps. Projection supports supplied
+  state-to-bin kernels, zero observed bins, addtocomp and effective N/floor/lambda.
+  Conditional survey fitting profiles bounded log q and additive log SD in Rust.
+- Installed checks: 17 Rust tests and 612 R expectations, 0 failures/warnings/
+  skips. New checks include continuous-catch root solutions, zero fishing/M,
+  multiple fleet ordering/shared mortality, plus group, infeasible catch cap,
+  sparse-bin analytic losses, sample-size floor/lambda, closed-form and independent
+  R survey profiles, wrong-quadrature control, bounds and input rejection.
+- `sh scripts/pacific-cod-test.sh` passes end to end. Three common-point states
+  have 7,635 verified scalar comparisons: January/midyear numbers, F, catches,
+  conditional spawning output, indices/component and end-year length bins/losses.
+  Maximum scaled error is 1.436e-5 under stated rounded-input replay thresholds
+  of 3e-5 (independent-year F: 1e-5). This is not output-only print-bound parity.
+- The original 178-entry SS3 full fit converges, objective 266.520460838583,
+  maximum ADMB gradient 4.62389e-5. The matched native/SS3 conditional two-entry
+  fit differs by at most 1.294e-7. Fixed recdev phases disable SS3 bias correction;
+  the comparator uses its own matching population. Soft bounds are disabled
+  only in that conditional comparator. No native 178-entry objective/fit exists.
+- The native replay still uses SS3 initial numbers, annual recruitment and
+  year-specific biology/selection. The length test uses a supplied historical
+  end-year ALK. Forecast/benchmark-free fixed-point reports avoid live terminal
+  ALK/fecundity mutations. Unconditioned age diagnostics (325 bins per state)
+  remain excluded: exact length conditioning is pending. Five mismatch controls
+  detect wrong F tuning, year alignment, omitted plus survivors, constant F
+  and reuse of the wrong recruitment-bias population in the conditional fit.
+- Three repeated benchmark batches cover the full original SS3 fit, fixed-point
+  reporting, matched conditional fitting and resident Rust kernels. Native
+  kernels exclude preparation; these distinct workloads do not establish a
+  full-fit language-speed ratio. Raw timings/environment are committed.
+- The QMD executes the installed native paths and has four embedded figures,
+  five labeled equations, source-extracted Rust chunks and comparison tables.
+  `pacific-cod-r4ss.R` exports the native conditional optimum for fixed-point SS3
+  reporting and imports 67 time-series rows with local r4ss 1.56.0. Reports are
+  SS3-generated; this does not establish native growth or forecasts.
+- Package check: 0 errors, 1 pre-existing linked-Rust-runtime termination-symbol
+  warning, 0 notes. All three new help topics are in _pkgdown.yml. The broader
+  pkgdown metadata check still stops at the pre-existing missing site `url`;
+  no published documentation site is configured. `air` is not installed, so
+  its formatting command was unavailable; no system tool was installed.
+- Original inputs, full reports, generated HTML and RDS remain ignored in
+  `.local`. See PACIFIC-COD.md/ROADMAP.md for native Richards/cohort growth,
+  time-varying selection, initialization, complete likelihood and AD/full-fit
+  milestones still required for a standalone cod assessment.
+- The installed-entry-point regression caught a missing Makevars dependency for
+  the new module. Configure now enumerates every flat Rust source module into portable explicit
+  Makevars prerequisites (without a GNU wildcard extension); the final check log confirms a release rebuild
+  and the native beginning-of-year spawning-output check passes.

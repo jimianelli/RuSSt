@@ -151,3 +151,14 @@ it with `sh scripts/prepare-vignette-r4ss.sh`. The existing input adapter uses
 r4ss 1.44.0 and the reporting stage explicitly switches to local 1.56.0; see the
 vignette for this temporary compatibility boundary. Original inputs and global
 R libraries are unchanged.
+
+## Pacific cod example
+
+[Pacific cod Quarto vignette](docs/pacific-cod-vignette.qmd) uses the laptop's
+`Downloads/ebspcod` inputs and executable. It exercises generalized native
+hybrid fishing, sparse composition projection and conditional additive-SD
+survey fitting, with 50-year executable comparisons and scoped timing tables.
+Run `sh scripts/pacific-cod-test.sh` then `sh scripts/pacific-cod-vignette.sh`;
+open `.local/reports/pacific-cod-vignette.html`. This is **conditional on supplied
+SS3 biology/recruitment**, not the original 178-entry cod fit in Rust.
+[Coverage and reproduction](docs/PACIFIC-COD.md) identify the remaining work.

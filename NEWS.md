@@ -36,3 +36,8 @@
 * Added `read_halibut()`, `halibut_objective()`, `halibut_gradient()` and `fit_halibut()` for the supported 2019 coastwide-long configuration: integrated population/age/index fitting with native reverse-mode AD and a bounded native optimizer, verified against the pinned full SS3 fit.
 
 * `fit_halibut()` now prints active/independent/fixed parameter counts, convergence and elapsed time, and returns complete `estimates` and `parameter_table` data frames for reviewing all fitted entries. A project-local R startup path and detailed Quarto report make the native build, timings and source size visible.
+
+- `composition_projection()` projects supplied state-to-bin kernels with sparse observed bins and explicit multinomial normalization/offset conventions.
+- `fit_index_variance()` fits conditional survey catchability and additive log standard error entirely in Rust.
+- `hybrid_step()` solves annual shared-mortality fleet fishing rates with fixed SS3-style hybrid tuning; a Pacific cod Quarto example documents executable checks and current conditional limits.
+- Incremental package builds now track every Rust source module so newly added kernels are rebuilt before linking.

@@ -110,3 +110,15 @@ file compatibility has been claimed; upstream inputs remain reference fixtures.
     NEXT: harden and profile the AD tape, verify additional configurations and
     bound/timing cases, then uncertainty and the remaining SS3 model families.
     Experimental native original-phase staging is not called converged.
+
+15. DONE (first Pacific cod milestone, explicitly conditional): staged the
+    laptop ebspcod inputs and supplied v3.30.26 executable without modifying
+    Downloads. Generalized native hybrid-F tuning, projection with sparse
+    observed bins, and additive-SD conditional survey fitting. Three parameter
+    states have 7,635 verified native/executable values; the original full
+    178-entry SS3 reference and a matched two-entry SS3/Rust conditional fit
+    are separate. A full native cod fit is NOT implemented. See PACIFIC-COD.md
+    and pacific-cod-vignette.qmd. NEXT: native Richards cohort growth, growth
+    deviations/frozen CV and plus-group size updates; length selection/time
+    blocks, fished initialization and recruitment; complete length-conditioned
+    age/all-year length objective and penalties; then integrated AD/full fit.
