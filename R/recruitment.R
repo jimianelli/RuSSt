@@ -53,6 +53,8 @@ recruitment_gradient <- function(
     as.double(data$weight),
     as.double(data$maturity),
     as.double(data$selectivity),
+    as.double(default(data$index_timing, data$timing)),
+    as.double(default(data$index_selectivity, data$selectivity)),
     as.double(data$catch_obs),
     as.double(data$index_obs),
     as.double(data$log_sd),

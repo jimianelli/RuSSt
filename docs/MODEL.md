@@ -18,12 +18,13 @@ after ageing and new recruitment. `end_numbers` instead contains each year's
 same-age survivors before ageing/recruitment; `fishing_mortality` and
 `total_mortality` expose the F-at-age and Z-at-age computed in Rust.
 
-Survey and spawning use the same explicit fraction t of the year in this
-slice. Index = q * (sum(N exp(-t Z) weight s) + index_epsilon); the optional
+Survey defaults to the spawning fraction t and fishing selectivity s. Optional
+index_timing and index_selectivity now separate these fixed inputs; the survey
+uses its own fraction and age selection, while Z uses fishing selectivity.
+Index = q * (sum(N exp(-index_timing Z) weight index_selectivity) + index_epsilon); the optional
 nonnegative index_epsilon defaults to zero. SS3 lognormal survey fixtures
 explicitly use 1e-6 to match its stabilizer. Spawning biomass =
-sum(N exp(-t Z) weight maturity). Future versions must separate survey and
-spawning timing and survey selectivity. Small mortality differences use expm1
+sum(N exp(-t Z) weight maturity). See SS3-SURVEY.md for the independent timing/selectivity fixture. Small mortality differences use expm1
 for numerical stability.
 
 The native Rust objective sums 0.5 * (log(observed/predicted)/log_sd)^2

@@ -48,8 +48,11 @@
    recorded; no in-process ADMB kernel comparison. See SS3-RECRUITMENT.md and
    BENCHMARK-RECRUITMENT.md. Fixed sigmaR/biology/F and one annual fleet/index
    remain explicit limits; no integrated random effects or uncertainty.
-   NEXT: independent fleet/survey selectivity and timing, multiple fleets with
-   combined Z/fleet catches, integrated age likelihood in annual fitting. Then
+9. DONE (fixed survey inputs): independent survey timing and age selectivity,
+   9001 new executable comparisons plus independent-R and reverse-gradient
+   checks; original defaults preserved. See SS3-SURVEY.md.
+   NEXT: multiple fleets with combined Z/fleet catches, integrated age likelihood
+   in annual fitting. Then
    biology/growth, lengths, seasons/sexes/areas, reference points and forecasting.
 
 Build/package follow-up: eliminate or isolate Rust std termination symbols

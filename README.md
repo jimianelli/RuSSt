@@ -81,3 +81,7 @@ A rendered [Quarto progress report](docs/RuSSt-progress.html) compares the small
 and larger benchmarks with plots, timing tables and fitted-model diagnostics.
 Its [source](docs/RuSSt-progress.qmd) refits the installed example and reads the
 committed timing baselines; render with `quarto render docs/RuSSt-progress.qmd`.
+
+Survey time and age selection can now be independent of spawning and fishing,
+using `index_timing` and `index_selectivity`; see [survey evidence](docs/SS3-SURVEY.md).
+The Quarto report includes the effect on predicted indices.

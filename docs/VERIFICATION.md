@@ -140,3 +140,13 @@ not rerun or silently update performance baselines. Figures were visually
 reviewed; embedded image alt text, table counts and internal cross-reference
 targets were checked. Source: `RuSSt-progress.qmd`; render log:
 `.local/quarto-progress-render.log`. No model code or benchmark timings changed.
+
+## Separate survey inputs
+
+Latest installed suite: 7 Rust tests and 390 R expectations pass with no test
+warnings/skips. The additional 100-year survey fixture passes 9001 printed
+comparisons and a high-precision objective check. Full source-package check:
+0 errors, 1 existing Rust-runtime symbol warning, 0 notes. Logs:
+`.local/survey-check-final.log`, `.local/survey-replay-final.log`,
+`.local/survey-package-check.log`. Quarto report now includes a fifth plot and
+fourth table; its timing baselines are unchanged. See SS3-SURVEY.md.

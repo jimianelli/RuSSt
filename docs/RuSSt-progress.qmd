@@ -261,9 +261,77 @@ ggplot(recruitment, aes(x = year)) +
   labs(x = "Spawning year (settlement follows in January)", y = "Log recruitment deviation", color = NULL, linetype = NULL)
 ```
 
+## New step: separate survey timing and selectivity
+
+The survey can now have its own sampling time and age selectivity. Fishing
+still selects ages 2+ and spawning stays in July, but the new executable
+fixture samples in April and selects ages 5+. The new `index_timing` and
+`index_selectivity` options default to the original spawning time and fishing
+selectivity, so existing data lists keep their behavior.
+
+```{r}
+#| label: survey-setup
+#| include: false
+for (file in c("helper-ss3-fished.R", "helper-ss3-tenyear.R", "helper-bh.R", "helper-recruitment.R", "helper-survey.R")) {
+  sys.source(path("tests", "testthat", file), envir = environment())
+}
+survey_data <- ss3_survey_data()
+survey_actual <- annual_model(c(7, -1), survey_data, likelihood = "ss3")
+survey_ref <- read("inst", "extdata", "ss3-survey", "reference.csv")
+survey_difference <- ss3_fished_difference(recruitment_metrics(survey_actual), survey_ref)
+stopifnot(nrow(survey_difference) == 9001L, all(survey_difference$within_print_bound))
+original_data <- ss3_recruitment_data()
+original <- annual_model(c(7, -1), original_data, likelihood = "ss3")
+settings <- data.frame(setting = c("Original: July, ages 2+", "Timing only: April, ages 2+", "Selection only: July, ages 5+", "Both: April, ages 5+"),
+  time = c(.5, .25, .5, .25), minimum_age = c(2, 2, 5, 5))
+survey_lines <- do.call(rbind, lapply(seq_len(nrow(settings)), function(k) {
+  candidate <- original_data
+  candidate$index_timing <- settings$time[k]
+  candidate$index_selectivity <- as.numeric(0:40 >= settings$minimum_age[k])
+  prediction <- annual_model(c(7, -1), candidate, likelihood = "ss3")
+  stopifnot(identical(prediction$numbers, original$numbers), identical(prediction$catch, original$catch),
+    identical(prediction$spawning, original$spawning), identical(prediction$recruitment, original$recruitment))
+  data.frame(year = 2000:2099, setting = settings$setting[k], index = prediction$index,
+    percent_change = 100 * (prediction$index / original$index - 1))
+}))
+survey_lines$setting <- factor(survey_lines$setting, levels = settings$setting)
+```
+
+```{r}
+#| label: tbl-survey
+#| tbl-cap: "Survey changes at the same fixed population, R0 and q. Index values are for year 2000. Only the combined April/ages-5+ setting has the new executable fixture; the one-change controls are native/R checks."
+x <- survey_lines[survey_lines$year == 2000, ]
+knitr::kable(data.frame(Setting = x$setting, `Expected index` = round(x$index, 2),
+  `Change from original (%)` = round(x$percent_change, 2), check.names = FALSE), align = c("l", "r", "r"))
+```
+
+```{r}
+#| label: fig-survey
+#| fig-cap: "Effect of changing survey assumptions while leaving fishing, spawning and population dynamics fixed. These are fixed-parameter predictions, not refits; q is not allowed to absorb the survey change."
+#| fig-alt: "An earlier survey raises the expected index relative to the original. Selecting older fish lowers it. Combining the two changes gives a distinct index trajectory; population and catch remain unchanged."
+#| fig-width: 9
+#| fig-height: 4.2
+ggplot(survey_lines, aes(x = year, y = percent_change, color = setting, linetype = setting)) +
+  geom_line(linewidth = .7) +
+  scale_color_manual(values = c("#7A848B", "#176B96", "#B75B16", "#52763B")) +
+  scale_linetype_manual(values = c("dotted", "solid", "longdash", "dotdash")) +
+  labs(x = "Year", y = "Change in predicted index (%)", color = NULL, linetype = NULL) +
+  guides(color = guide_legend(nrow = 2), linetype = guide_legend(nrow = 2))
+```
+
+The combined setting passes **9,001 additional fixed-replay comparisons**
+against pinned SS3, including all start numbers and catch-at-age values.
+Total objective is 2409.95248543465; the native difference is about -1.82e-12.
+Both constant-recruitment and Beverton–Holt derivative paths support the
+separate survey inputs. BH/deviation sensitivities are checked against
+independent-R centered differences in both likelihood modes. Survey times 0
+and 1 are independent-R/native checks, not executable boundary fixtures.
+Details and reproduction commands are in [the survey evidence](SS3-SURVEY.md).
+No new survey fit or speed measurement is claimed by this extension.
+
 ## Verification and next development
 
-The checkpoint has **6 Rust tests and 358 R expectations passing** without test
+The checkpoint has **7 Rust tests and 390 R expectations passing** without test
 warnings or skips. The installed-package example and both pinned executable
 replays pass. The source-package check has no errors or notes and one existing
 warning about linked Rust runtime termination symbols. Linux/Windows have not
@@ -275,8 +343,9 @@ RMSE/sigmaR diagnostic in this synthetic fitted case. Both engines retain the
 same fixed weights; neither estimates a separate bias ramp. No uncertainty or
 forecast run is included.
 
-The next model milestones are independent fleet/survey timing and selectivity,
-multiple fleets with combined mortality and fleet-specific removals, and age
+The separate survey timing/selectivity step above is complete. The next model
+milestones are multiple fleets with combined mortality and fleet-specific
+removals, and age
 observations in the annual estimation objective. Growth/length models,
 multiple seasons/sexes/areas, reference points and forecasting remain later
 work. Each extension needs its own commensurate executable fixture.
@@ -298,6 +367,7 @@ From the repository root:
 sh scripts/check.sh
 sh scripts/ss3-recruitment.sh
 sh scripts/ss3-recruitment-fit.sh
+sh scripts/ss3-survey.sh
 sh scripts/benchmark-recruitment.sh
 quarto render docs/RuSSt-progress.qmd
 ```
@@ -311,6 +381,6 @@ nothing and starts no SS3 process. The HTML embeds its figures and styling.
 Source evidence: [model and recruitment comparison](SS3-RECRUITMENT.md),
 [timing methods](BENCHMARK-RECRUITMENT.md), [earlier noisy fit](SS3-NOISY-FIT.md),
 [roadmap](ROADMAP.md), and [upstream/license](UPSTREAM.md). Full batch timings
-and environments are in `docs/benchmarks/` in the repository. The scientific
-implementation checkpoint is `eae3227`; this report is a separate documentation
-increment. No remote publishing is required.
+and environments are in `docs/benchmarks/` in the repository. The speed baseline
+comes from scientific checkpoint `eae3227`; the separate survey extension above
+is newer and does not replace that timing baseline. No remote publishing is required.

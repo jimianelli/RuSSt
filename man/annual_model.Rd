@@ -50,6 +50,9 @@ Ages are 0 through A-1, with the last age a plus group. Initial
   includes bias and deviations. `recruitment_nll` is the penalty (zero when
   disabled). A recruitment component is added only when deviations are enabled.
   Only unfished initial equilibrium and fixed biology are supported.
+  Optional `index_timing` and `index_selectivity` separate the survey from
+  spawning time and fishing selectivity; defaults are `timing` and
+  `selectivity`. Fishing mortality always uses fishing selectivity.
   The index measures selected biomass. The objective
   defaults to lognormal negative log likelihood with fixed SD and constants
   omitted. Explicit `likelihood="ss3"` changes only likelihood conventions.

@@ -6,6 +6,7 @@ pub struct RecruitmentDeviations<'a> {
     pub bias: &'a [f64],
     pub sigma: f64,
 }
+pub struct Survey<'a> { pub timing: f64, pub selectivity: &'a [f64] }
 pub struct Input<'a> {
     pub m: f64,
     pub recruitment: f64,
@@ -16,6 +17,7 @@ pub struct Input<'a> {
     pub steepness: f64,
     pub spawning_epsilon: f64,
     pub deviations: Option<RecruitmentDeviations<'a>>,
+    pub survey: Option<Survey<'a>>,
     pub f: &'a [f64],
     pub weight: &'a [f64],
     pub maturity: &'a [f64],
@@ -52,6 +54,13 @@ pub fn simulate(x: &Input<'_>) -> Result<Output, &'static str> {
         || x.maturity.iter().chain(x.selectivity).any(|v| !v.is_finite() || !(0.0..=1.0).contains(v)) {
         return Err("invalid model values");
     }
+    if let Some(survey)=&x.survey {
+        if survey.selectivity.len()!=a || !survey.timing.is_finite() || !(0.0..=1.0).contains(&survey.timing)
+            || survey.selectivity.iter().any(|v| !v.is_finite() || !(0.0..=1.0).contains(v)) {
+            return Err("invalid survey");
+        }
+    }
+    let (index_timing,index_selectivity)=x.survey.as_ref().map(|s|(s.timing,s.selectivity)).unwrap_or((x.timing,x.selectivity));
     if ![0,1].contains(&x.sr_mode) || !x.spawning_epsilon.is_finite() || x.spawning_epsilon<0.0
         || (x.sr_mode==1 && (!x.steepness.is_finite() || x.steepness<=0.2 || x.steepness>1.0 || x.timing<=0.0 || x.timing>=1.0)) {
         return Err("invalid bounded stock recruitment");
@@ -88,7 +97,7 @@ pub fn simulate(x: &Input<'_>) -> Result<Output, &'static str> {
             o.catch_age[year*a+age] = c;
             o.catch[year] += c * x.weight[age];
             let timed = n * (-x.timing * z).exp() * x.weight[age];
-            o.index[year] += x.q * timed * x.selectivity[age];
+            o.index[year] += x.q * (n * (-index_timing * z).exp() * x.weight[age]) * index_selectivity[age];
             o.spawning[year] += timed * x.maturity[age];
             let next_age = (age+1).min(a-1);
             o.numbers[(year+1)*a+next_age] += o.end_numbers[year*a+age];
@@ -149,6 +158,7 @@ pub fn recruitment_gradient(x: &Input<'_>, o: &Output, catch: &[f64], index: &[f
     let (a,y)=(x.weight.len(),x.f.len());
     let mut gradient=vec![0.0;2+if x.deviations.is_some(){y}else{0}];
     let mut next=vec![0.0;a];
+    let (index_timing,index_selectivity)=x.survey.as_ref().map(|s|(s.timing,s.selectivity)).unwrap_or((x.timing,x.selectivity));
     for year in (0..y).rev() {
         let c=o.catch[year]; let i=o.index[year];
         let c_score=if ss3 { -((1.1*catch[year]).ln()-(c+0.1*catch[year]).ln()) / sd[0].powi(2) / (c+0.1*catch[year]) }
@@ -169,7 +179,7 @@ pub fn recruitment_gradient(x: &Input<'_>, o: &Output, catch: &[f64], index: &[f
             let fa=x.f[year]*x.selectivity[age]; let z=x.m+fa;
             let timed=(-x.timing*z).exp()*x.weight[age];
             current[age]=c_score*fa/z*-(-z).exp_m1()*x.weight[age]
-                +i_score*x.q*timed*x.selectivity[age]
+                +i_score*x.q*(-index_timing*z).exp()*x.weight[age]*index_selectivity[age]
                 +spawn_score*timed*x.maturity[age]
                 +next[(age+1).min(a-1)]*(-z).exp();
         }
@@ -187,7 +197,7 @@ pub fn recruitment_gradient(x: &Input<'_>, o: &Output, catch: &[f64], index: &[f
 pub unsafe extern "C" fn russt_sr_gradient(years:*const i32, ages:*const i32,
     m:*const f64,r:*const f64,q:*const f64,timing:*const f64,index_epsilon:*const f64,
     sr_config:*const f64,rec_config:*const f64,f:*const f64,w:*const f64,mat:*const f64,
-    sel:*const f64,obs_c:*const f64,obs_i:*const f64,sd:*const f64,ss3:*const i32,
+    sel:*const f64,index_timing:*const f64,index_sel:*const f64,obs_c:*const f64,obs_i:*const f64,sd:*const f64,ss3:*const i32,
     gradient:*mut f64,status:*mut i32) {
     *status=1;
     if *years<=0 || *ages<2 || ![0,1].contains(&*ss3) || *sr_config!=1.0 || ![0.0,1.0].contains(&*sr_config.add(3)) {return;}
@@ -198,7 +208,7 @@ pub unsafe extern "C" fn russt_sr_gradient(years:*const i32, ages:*const i32,
             deviations:if *sr_config.add(3)==1.0 {Some(RecruitmentDeviations {
                 deviations:slice::from_raw_parts(rec_config,y),bias:slice::from_raw_parts(rec_config.add(y),y),sigma:*sr_config.add(4)})}else{None},
             f:slice::from_raw_parts(f,y),weight:slice::from_raw_parts(w,a),
-            maturity:slice::from_raw_parts(mat,a),selectivity:slice::from_raw_parts(sel,a)};
+            maturity:slice::from_raw_parts(mat,a),selectivity:slice::from_raw_parts(sel,a),survey:Some(Survey {timing:*index_timing,selectivity:slice::from_raw_parts(index_sel,a)})};
         let o=simulate(&x)?;
         let g=recruitment_gradient(&x,&o,slice::from_raw_parts(obs_c,y),slice::from_raw_parts(obs_i,y),[*sd,*sd.add(1)],*ss3==1)?;
         slice::from_raw_parts_mut(gradient,g.len()).copy_from_slice(&g);
@@ -333,7 +343,7 @@ pub unsafe extern "C" fn russt_gradient(n:*const i32, catch:*const f64, index:*c
 pub unsafe extern "C" fn russt_run(
     years: *const i32, ages: *const i32, m: *const f64, r: *const f64,
     q: *const f64, timing: *const f64, index_epsilon: *const f64, sr_config: *const f64, rec_config: *const f64, f: *const f64, w: *const f64,
-    mat: *const f64, sel: *const f64, obs_c: *const f64, obs_i: *const f64,
+    mat: *const f64, sel: *const f64, index_timing: *const f64, index_sel: *const f64, obs_c: *const f64, obs_i: *const f64,
     sd: *const f64, likelihood_mode: *const i32, numbers: *mut f64, ca: *mut f64, catch: *mut f64,
     index: *mut f64, spawning: *mut f64, nll: *mut f64, end_numbers: *mut f64, fishing: *mut f64, total: *mut f64,
     catch_nll: *mut f64, index_nll: *mut f64, recruitment: *mut f64, produced: *mut f64, unfished_spawning: *mut f64, expected: *mut f64, rec_nll: *mut f64, status: *mut i32,
@@ -347,7 +357,7 @@ pub unsafe extern "C" fn russt_run(
             deviations: if *sr_config.add(3)==1.0 {Some(RecruitmentDeviations {
                 deviations:slice::from_raw_parts(rec_config,y), bias:slice::from_raw_parts(rec_config.add(y),y), sigma:*sr_config.add(4) })} else {None},
             f: slice::from_raw_parts(f,y), weight: slice::from_raw_parts(w,a),
-            maturity: slice::from_raw_parts(mat,a), selectivity: slice::from_raw_parts(sel,a) };
+            maturity: slice::from_raw_parts(mat,a), selectivity: slice::from_raw_parts(sel,a), survey:Some(Survey {timing:*index_timing,selectivity:slice::from_raw_parts(index_sel,a)}) };
         let o = simulate(&x)?;
         let likelihood = objective_terms(&o, slice::from_raw_parts(obs_c,y), slice::from_raw_parts(obs_i,y), [*sd,*sd.add(1)],*likelihood_mode==1)?;
         slice::from_raw_parts_mut(numbers,(y+1)*a).copy_from_slice(&o.numbers);
@@ -376,7 +386,7 @@ mod tests {
     use super::*;
     #[test]
     fn equilibrium_and_zero_fishing() {
-        let x = Input { m:0.2, recruitment:1000.0, q:0.5, timing:0.5, index_epsilon:0.0, sr_mode:0, steepness:0.75, spawning_epsilon:0.0, deviations:None,
+        let x = Input { m:0.2, recruitment:1000.0, q:0.5, timing:0.5, index_epsilon:0.0, sr_mode:0, steepness:0.75, spawning_epsilon:0.0, deviations:None, survey:None,
             f:&[0.0;4], weight:&[1.0;3], maturity:&[1.0;3], selectivity:&[1.0;3] };
         let o = simulate(&x).unwrap();
         assert_eq!(o.catch, vec![0.0;4]);
@@ -384,7 +394,7 @@ mod tests {
     }
     #[test]
     fn baranov_and_survivor_balance() {
-        let x = Input { m:0.2, recruitment:100.0, q:0.5, timing:0.0, index_epsilon:0.0, sr_mode:0, steepness:0.75, spawning_epsilon:0.0, deviations:None,
+        let x = Input { m:0.2, recruitment:100.0, q:0.5, timing:0.0, index_epsilon:0.0, sr_mode:0, steepness:0.75, spawning_epsilon:0.0, deviations:None, survey:None,
             f:&[0.3], weight:&[1.0;2], maturity:&[1.0;2], selectivity:&[1.0;2] };
         let o = simulate(&x).unwrap();
         for age in 0..2 {
@@ -405,7 +415,7 @@ mod tests {
     fn bh_steepness_point() {
         let f=[-0.2_f64.ln()/0.5];
         let x=Input {m:0.2,recruitment:1000.0,q:0.5,timing:0.5,index_epsilon:0.0,
-            sr_mode:1,steepness:0.65,spawning_epsilon:0.0, deviations:None,f:&f,
+            sr_mode:1,steepness:0.65,spawning_epsilon:0.0, deviations:None, survey:None,f:&f,
             weight:&[1.0;2],maturity:&[0.0,1.0],selectivity:&[1.0;2]};
         let o=simulate(&x).unwrap();
         assert!((o.spawning[0]/o.unfished_spawning-0.2).abs()<1e-12);
@@ -417,7 +427,7 @@ mod tests {
     fn recruitment_deviation_gradient_and_penalty() {
         let mut x=Input {m:0.2,recruitment:1000.0,q:0.5,timing:0.5,index_epsilon:0.0,
             sr_mode:1,steepness:0.65,spawning_epsilon:0.1,
-            deviations:Some(RecruitmentDeviations {deviations:&[0.3,-0.3],bias:&[0.0,0.8],sigma:0.6}),
+            deviations:Some(RecruitmentDeviations {deviations:&[0.3,-0.3],bias:&[0.0,0.8],sigma:0.6}),survey:None,
             f:&[0.1,0.2],weight:&[1.0;3],maturity:&[0.0,1.0,1.0],selectivity:&[1.0;3]};
         let o=simulate(&x).unwrap();
         assert!((o.recruitment_nll-(0.25+0.8*0.6_f64.ln())).abs()<1e-12);
@@ -429,8 +439,23 @@ mod tests {
         assert!(simulate(&x).is_err());
     }
     #[test]
+    fn survey_does_not_change_survival_or_spawning() {
+        let selectivity=[0.0,1.0,1.0];
+        let survey=Survey {timing:0.0,selectivity:&[0.0,0.0,1.0]};
+        let mut x=Input {m:0.2,recruitment:1000.0,q:0.5,timing:0.5,index_epsilon:0.0,
+            sr_mode:0,steepness:0.75,spawning_epsilon:0.0,deviations:None,survey:None,
+            f:&[0.3],weight:&[1.0;3],maturity:&[0.0,1.0,1.0],selectivity:&selectivity};
+        let base=simulate(&x).unwrap();
+        x.survey=Some(survey);
+        let separate=simulate(&x).unwrap();
+        assert_eq!(base.numbers,separate.numbers);
+        assert_eq!(base.catch,separate.catch);
+        assert_eq!(base.spawning,separate.spawning);
+        assert!((separate.index[0]-0.5*separate.numbers[2]).abs()<1e-12);
+    }
+    #[test]
     fn invalid_inputs() {
-        let x = Input { m:f64::NAN, recruitment:100.0, q:0.5, timing:0.0, index_epsilon:0.0, sr_mode:0, steepness:0.75, spawning_epsilon:0.0, deviations:None,
+        let x = Input { m:f64::NAN, recruitment:100.0, q:0.5, timing:0.0, index_epsilon:0.0, sr_mode:0, steepness:0.75, spawning_epsilon:0.0, deviations:None, survey:None,
             f:&[0.3], weight:&[1.0;2], maturity:&[1.0;2], selectivity:&[1.0;2] };
         assert!(simulate(&x).is_err());
     }

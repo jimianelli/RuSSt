@@ -10,7 +10,7 @@ fn main() {
     assert_eq!(v[9].len(),2);
     let c=&v[0];
     let x=Input {m:c[0],recruitment:c[1],q:c[2],timing:c[3],index_epsilon:c[4],
-        sr_mode:1,steepness:c[5],spawning_epsilon:c[6],
+        sr_mode:1,survey:None,steepness:c[5],spawning_epsilon:c[6],
         f:&v[1],weight:&v[2],maturity:&v[3],selectivity:&v[4],
         deviations:Some(RecruitmentDeviations {deviations:&v[7],bias:&v[8],sigma:c[7]})};
     let evaluate=|| {

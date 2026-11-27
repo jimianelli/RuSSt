@@ -1,5 +1,7 @@
 # RuSSt 0.0.1
 
+* `annual_model()` accepts independent `index_timing` and `index_selectivity`; native recruitment gradients use the separate survey inputs, preserving original defaults. A 100-year pinned SS3 fixture verifies the extension.
+
 * `annual_model()` supports explicit Beverton-Holt log recruitment deviations, bias weights and fixed-sigma recruitment penalties, checked against a 100-year SS3 replay.
 * `fit_recruitment()` jointly fits R0, q and zero-sum annual deviations with native reverse sensitivities; `recruitment_gradient()` exposes the bounded derivative path. A 101-coordinate shared SS3 fit and larger-workload timings are reproducible.
 

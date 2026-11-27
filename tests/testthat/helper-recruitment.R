@@ -31,7 +31,14 @@ reference_recruitment <- function(d, parameters) {
     ca[k, ] <- n[k, ] * d$F[k] * d$selectivity / z * (1 - exp(-z))
     catch[k] <- sum(ca[k, ] * d$weight)
     timed <- n[k, ] * exp(-d$timing * z) * d$weight
-    index[k] <- q * (sum(timed * d$selectivity) + d$index_epsilon)
+    survey_timing <- if (is.null(d$index_timing)) d$timing else d$index_timing
+    survey_selectivity <- if (is.null(d$index_selectivity)) {
+      d$selectivity
+    } else {
+      d$index_selectivity
+    }
+    survey <- n[k, ] * exp(-survey_timing * z) * d$weight
+    index[k] <- q * (sum(survey * survey_selectivity) + d$index_epsilon)
     spawning[k] <- sum(timed * d$maturity)
     s <- spawning[k] + d$spawning_epsilon
     expected[k] <- alpha * s / (1 + beta * s)

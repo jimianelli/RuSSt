@@ -34,6 +34,9 @@
 #'   includes bias and deviations. `recruitment_nll` is the penalty (zero when
 #'   disabled). A recruitment component is added only when deviations are enabled.
 #'   Only unfished initial equilibrium and fixed biology are supported.
+#'   Optional `index_timing` and `index_selectivity` separate the survey from
+#'   spawning time and fishing selectivity; defaults are `timing` and
+#'   `selectivity`. Fishing mortality always uses fishing selectivity.
 #'   The index measures selected biomass. The objective
 #'   defaults to lognormal negative log likelihood with fixed SD and constants
 #'   omitted. Explicit `likelihood="ss3"` changes only likelihood conventions.
@@ -82,6 +85,16 @@ annual_model <- function(
     stop("Invalid stock-recruit parameters.")
   }
   index_epsilon <- if (is.null(data$index_epsilon)) 0 else data$index_epsilon
+  index_timing <- if (is.null(data$index_timing)) {
+    data$timing
+  } else {
+    data$index_timing
+  }
+  index_selectivity <- if (is.null(data$index_selectivity)) {
+    data$selectivity
+  } else {
+    data$index_selectivity
+  }
   y <- length(data$F)
   a <- length(data$weight)
   if (
@@ -90,6 +103,8 @@ annual_model <- function(
       (y + 1) * a > .Machine$integer.max ||
       !numeric_vector(data$M, 1L, 0, strict = TRUE) ||
       !numeric_vector(data$timing, 1L, 0, 1) ||
+      !numeric_vector(index_timing, 1L, 0, 1) ||
+      !numeric_vector(index_selectivity, a, 0, 1) ||
       !numeric_vector(index_epsilon, 1L, 0) ||
       !numeric_vector(data$F, y, 0) ||
       !numeric_vector(data$weight, a, 0, strict = TRUE) ||
@@ -153,6 +168,8 @@ annual_model <- function(
     as.double(data$weight),
     as.double(data$maturity),
     as.double(data$selectivity),
+    as.double(index_timing),
+    as.double(index_selectivity),
     as.double(data$catch_obs),
     as.double(data$index_obs),
     as.double(data$log_sd),
