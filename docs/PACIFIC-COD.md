@@ -26,15 +26,14 @@ The private rendered vignette is `.local/reports/pacific-cod-vignette.html`.
 See [PACIFIC-COD-FIT.md](PACIFIC-COD-FIT.md) for assumptions, equations, gradient
 checks, fit/timing evidence, reproducible commands and remaining limits.
 
-### Earlier checkpoints
-
 The primary worked document is [pacific-cod-vignette.qmd](pacific-cod-vignette.qmd).
 Render with `sh scripts/pacific-cod-vignette.sh`; the detailed local HTML is
-`.local/reports/pacific-cod-vignette.html`. It contains real fitted SS3 trajectories,
-Rust conditional predictions, equations, extracted native source, parameter
-comparisons, mismatch controls, recorded timings and source-size tables.
+`.local/reports/pacific-cod-vignette.html`. It contains the native full fit and SS3 comparison, equations, Rust source,
+historical parameter uncertainty, timing tables and the r4ss reporting example.
 
-## Source and scope
+## Earlier conditional replay checkpoint
+
+### Source and scope
 
 - Laptop source: `/Users/jim/Downloads/ebspcod`; five files are staged privately
   and checked against [pacific-cod-manifest.csv](pacific-cod-manifest.csv).
@@ -122,7 +121,8 @@ length-conditioned age observations; complete penalties/soft bounds; integrated
 AD and a commensurate full fit. No full native cod objective, gradients,
 uncertainty or forecast support is claimed at this checkpoint.
 
-`Rscript scripts/pacific-cod-r4ss.R` exports the native conditional q/SD
+`Rscript scripts/pacific-cod-r4ss.R --conditional` reproduces the earlier
+conditional reporting workflow. It exports the native q/SD
 estimates into a separate SS3 fixed-point directory, generates reports without
 refitting and imports them with project-local r4ss 1.56.0. The fresh process
 keeps the older input reader separate. The vignette executes this bridge and

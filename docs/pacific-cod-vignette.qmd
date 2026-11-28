@@ -46,7 +46,8 @@ independent directions. Fifteen unused fixed forecast entries are omitted.
 **The full native fit and reverse-mode derivatives now work for this guarded
 configuration**, starting from the same original values as SS3. No SS3-fitted
 states or parameter values initialize the Rust optimizer. The historical
-objective agrees; this is not a general SS3 conversion or uncertainty calculation.
+objective agrees, and the Hessian section shows local historical parameter
+uncertainty for this configuration.
 
 ```{r}
 model <- read_pacific_cod(file.path(base, 'original'))
@@ -109,9 +110,9 @@ selection soft-bound penalties. For positive-phase selection parameter $p$:
 
 $$-0.001\log\left[\frac{4(p-l+0.0001)(u-p+0.0001)}{(u-l)^2}\right].$$
 
-Unsupported priors, alternative configurations and observation options are rejected
-by the original-input reader rather than silently approximated. No native
-forecasts, uncertainty calculations or complete SS3 report writer are provided.
+The input reader checks the supported priors, configuration and observation
+options. RuSSt computes historical parameter curvature and local uncertainty.
+SS3 supplies forecasts and writes the reports used by the r4ss bridge.
 
 ## Automatic differentiation and constraints
 
