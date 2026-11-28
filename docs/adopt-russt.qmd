@@ -1,0 +1,149 @@
+---
+title: "Bring an SS3 case to RuSSt"
+subtitle: "Choose a starting point, build a reference comparison, or request support"
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    embed-resources: true
+    theme: cosmo
+---
+
+RuSSt runs supported historical stock assessment models in Rust from R.
+If you already have Stock Synthesis (SS3) inputs, start with the result you
+need from RuSSt. That could be one year's catch calculation, a prediction and
+likelihood replay at fixed parameters, or a full fit. A small reference
+comparison helps locate the first model option that needs work.
+
+## Choose a route
+
+```{mermaid}
+%%| fig-alt: "Starting from a reproducible SS3 case, choose a supported reader, an existing model component, or a request for a new configuration. Each route starts with a comparison at fixed parameters."
+flowchart TD
+    A["A reproducible SS3 run"] --> B{"What do you need RuSSt to reproduce?"}
+    B --> C["Fit a supported configuration"]
+    B --> D["Check one model component"]
+    B --> E["Request support for a new configuration"]
+    C --> F["Use the matching reader"]
+    D --> G["Prepare the component inputs"]
+    E --> H["Describe the first missing option and share a safe fixture"]
+    F --> I["Compare with SS3 at fixed parameters"]
+    G --> I
+    H --> I
+```
+
+| Your goal | Starting point | First result to check |
+|---|---|---|
+| Fit the supported 2019 coastwide-long Pacific halibut case | `read_halibut()` and `fit_halibut()` | Objective and population replay at common parameters. [Halibut walkthrough](https://github.com/jimianelli/RuSSt/blob/main/docs/halibut-vignette.qmd) |
+| Fit the supported eastern Bering Sea Pacific cod case | `read_pacific_cod()`, `cod_predict()` and `fit_pacific_cod()` | Beginning-year numbers, fishing rates and individual likelihood terms. [Cod walkthrough](https://github.com/jimianelli/RuSSt/blob/main/docs/pacific-cod-vignette.qmd) |
+| Use one calculation in your own R workflow | An explicit component such as `fleet_step()`, `hybrid_step()` or `age_composition()` | One comparable transition, catch, or processed composition row. [Model overview](https://github.com/jimianelli/RuSSt/blob/main/docs/MODEL.md) |
+| Bring a different model configuration | Record the differences and submit a case request | A reproducible example of the first feature you need. [Request form](https://github.com/jimianelli/RuSSt/issues/new?template=ss3-case.md) |
+
+The two assessment readers check specific model layouts and options. File names
+and species names alone do not establish compatibility. A rejected input gives
+you a feature or layout difference to investigate. A new complete configuration
+may need a new reader, additions to the Rust model, or both.
+
+## Make a local SS3 reference run
+
+1. **Preserve the case.** Work in a separate copy of the assessment directory.
+   Keep `starter.ss`, the data and control files it names, `forecast.ss`,
+   and auxiliary files the model reads, such as `wtatage.ss`. Keep the
+   matching parameter file if your comparison starts from saved estimates.
+2. **Record the reference.** Save the SS3 version or build, operating system
+   and architecture, command-line flags, output precision, and which
+   parameter values are used. Confirm that the run completes and writes the
+   expected report. Retain its final objective and convergence diagnostics.
+3. **Freeze one comparison point.** Use identical parameter values, bounds
+   and model options in both engines. Record the starter's initialization
+   setting so a run from control-file starts can be distinguished from a
+   run from a saved parameter file.
+
+For a check at the control-file starts, use a working copy with the
+corresponding starter setting and run the reference executable there.
+
+```sh
+/path/to/ss3 -nohess -stopph 0 > fixed-point.log 2>&1
+```
+
+Check the report and logs after the command. The matched case needs the SS3
+results at the same parameter point, even when your original model converges
+at a different point.
+
+## Build the comparison in steps
+
+Start in the repository root with `sh scripts/check.sh`. It builds the R
+package in `.local/library` and runs the synthetic fixtures. The report reader
+and private assessment bundles are only needed for the separate assessment
+workflows.
+
+### If the reader accepts the case
+
+Run the matching reader and evaluate the model at the SS3 reference point.
+For example, with the supported cod files in a local directory:
+
+```{r}
+#| eval: false
+.libPaths(c(".local/library", .libPaths()))
+library(RuSSt)
+
+model <- read_pacific_cod("/path/to/ebspcod")
+cod_objective(model)$components
+predictions <- cod_predict(model)
+```
+
+These calls use the control-file starts. Pass a compatible full parameter
+vector to compare at a different point. For a fitted cod result,
+`cod_hessian(model, fit$parameters)` gives local historical parameter covariance
+when the estimated Hessian is positive definite.
+The r4ss reports in the assessment walkthroughs use the external SS3 report
+writer. SS3 also supplies forecasts and its derived-quantity uncertainty.
+
+### If a model option differs
+
+Write down the exact SS3 convention and choose a small fixture that exercises
+it. Inventory dimensions and timing first, then the population process and
+observations that affect your target.
+
+| Area | What to compare |
+|---|---|
+| Dimensions and timing | Years, seasons, areas, sexes, growth patterns, age bins and plus group, fleet and survey IDs, and event timing |
+| Population process | Initialization, fishing mortality method, recruitment and deviations, natural mortality, growth, and selectivity |
+| Observations and objective | Catch and index units, age and length bins, age-error matrix, likelihood options, sample sizes, weights, priors and penalties |
+| Estimation and outputs | Starting values, bounds, phases, constraints, requested covariance or reporting, forecasts and derived quantities |
+
+Extract a comparison that the installed RuSSt API can exercise. A catch-at-age
+test might start with one year of numbers, weights and selection, then compare
+mortality, removals and the next year's aged numbers. A composition test might
+start with one observation and compare its processed bins and likelihood
+contribution. Where possible, build a small independent calculation to check
+the new result alongside SS3.
+
+For an integrated port, compare fixed-parameter states and objective components
+before comparing a fitted objective. Match age and year labels, units, event
+timing, and reported precision. Compare derivatives in the same independent
+coordinates and respect constraints such as zero-sum recruitment deviations.
+Once those checks pass, fit from matched starts and compare convergence, key
+estimates and predictions. State which stages are included when timing the two
+workflows. [Verification examples](https://github.com/jimianelli/RuSSt/blob/main/docs/VERIFICATION.md)
+
+## Request support for a case
+
+Open a [case request](https://github.com/jimianelli/RuSSt/issues/new?template=ss3-case.md)
+if you have access to the repository. Describe the first result you need and the
+SS3 option that controls it. An issue such as “compare seasonal survey timing
+for one fleet at fixed parameters” gives a clearer starting point than a
+request to port an entire model at once.
+
+Include the SS3 build and platform, a short configuration summary, the
+reference command, and the expected output or first relevant error. Attach
+or link a small synthetic or public case if the files can be shared with the
+repository's readers. Check that the example still reproduces the behavior
+after sanitizing it. For restricted inputs, describe the options and failure
+in the issue and agree on an authorized way to share the files separately.
+Keep private bundles, parameter files and detailed results in your local
+working directory.
+
+A first milestone can be a fixed-point check with named years, ages, units and
+tolerances. A larger request can build from that check to estimation,
+uncertainty, or reporting. [RuSSt roadmap](https://github.com/jimianelli/RuSSt/blob/main/docs/ROADMAP.md)
