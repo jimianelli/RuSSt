@@ -1,6 +1,6 @@
 ---
 title: "Pacific cod in RuSSt"
-subtitle: "A full native fit with one annual pass and fused age–length derivatives"
+subtitle: "A full native fit with parallel curvature probes and fused compositions"
 format:
   html:
     toc: true
@@ -58,7 +58,7 @@ objective$components
 ```{r}
 #| eval: false
 # Runs the complete optimizer in Rust.
-fit <- fit_pacific_cod(model)
+fit <- fit_pacific_cod(model, curvature_threads = 4L)
 stopifnot(fit$converged)
 prediction <- cod_predict(model, fit$parameters)
 gradient <- cod_gradient(model, fit$parameters, active_only = TRUE)
@@ -326,44 +326,78 @@ legend('topleft',c('Cached native','Annual native'),pch=c(1,16),lty=c(2,1),
        col=c('black','steelblue'),bty='n',cex=.8)
 ```
 
+## Parallel curvature probes and fused compositions
+
+At the start of each active estimation phase, the optimizer evaluates the
+objective above and below each parameter's current value to estimate diagonal
+curvature. Each probe pair starts from the same parameter vector. RuSSt now
+distributes disjoint coordinate blocks across Rust workers and merges the
+scales in coordinate order. The workers use the scalar evaluator. The fitting
+sequence and reverse-mode gradient calls remain sequential.
+`fit_pacific_cod(model, curvature_threads = 1L)` runs the probes serially.
+The default is four workers, limited by the available CPU count.
+
+The projected mass in observed length bin $b$ is
+$W_b=\sum_a\sum_{l\in b}N_a K_{al} s_l$, with abundance $N_a$ already
+adjusted for exposure. The fused node records $W_b$ and its local partial
+derivatives against abundance, the age–length key $K$ and selectivity $s$.
+The length-conditioned age projection uses fused dot products for the
+selected abundance and the age-error projection. The scalar path uses fixed
+fine-bin ranges, preserving the summation order for each observed bin.
+
+```{r}
+#| results: asis
+rust('cod_objective.rs', 'fn length_bin_range(', '    start..(5 * (bin + 2)).min(LENGTHS)',
+     include_after = 1L)
+```
+
+At seven fixed points, the objective and prediction arrays are bit-for-bit
+identical to the previous build. The maximum absolute discrepancy in active
+derivatives is below $3\times10^{-11}$. The tape has about 25% fewer nodes
+at the original starts. Fused projection nodes store their parent derivatives
+separately, so peak process memory is measured directly below.
+
+```{r}
+knitr::kable(read_evidence('composition-equivalence.csv'), digits=12)
+```
+
 ## Full-fit time and memory
 
 ```{r}
-timing <- read_evidence('annual-fit-summary.csv')
-timing <- timing[match(c('Cached native (be82a85)','Annual native','SS3 executable'),
-                       timing$implementation),]
+timing <- read_evidence('composition-fit-summary.csv')
+order <- c('Previous RuSSt','Parallel probes','Fused composition','Both changes','SS3 executable')
+timing <- timing[match(order, timing$implementation),]
 timing$median_peak_MiB <- timing$median_maximum_rss_bytes/1024^2
 knitr::kable(timing[,setdiff(names(timing),'median_maximum_rss_bytes')],digits=3,
   col.names=c('Workflow','Runs','Median (s)','Minimum (s)','Maximum (s)','Median peak MiB'))
-raw <- read_evidence('annual-fit-raw.csv')
+raw <- read_evidence('composition-fit-raw.csv')
 knitr::kable(raw[,c('repetition','implementation','elapsed_seconds','fit_seconds',
-  'native_iterations','gradient_evaluations')],digits=3)
+  'curvature_threads','curvature_evaluations','curvature_seconds','native_iterations',
+  'gradient_evaluations')],digits=3)
 knitr::kable(read_evidence('full-fit-environment.csv'))
 ```
 
 ```{r}
-#| fig-cap: "Three fresh-process fits per implementation from the original control-file starts."
-#| fig-alt: "The annual RuSSt pass finishes faster than both the previous RuSSt fit and the SS3 executable."
-pos <- barplot(timing$median_seconds,names.arg=c('Cached native','Annual native','SS3'),
-               ylab='Full workflow seconds',col=c('gray70','steelblue','gray40'),
-               ylim=c(0,1.14*max(raw$elapsed_seconds)))
+#| fig-cap: "Three fresh-process Pacific cod fits per workflow from original control-file starts."
+#| fig-alt: "Median times compare previous RuSSt, parallel probes alone, fused compositions alone, both changes, and SS3."
+pos <- barplot(timing$median_seconds,
+  names.arg=c('Previous\nRuSSt','Parallel\nprobes','Fused\ncomposition','Both\nchanges','SS3'),
+  ylab='Full workflow seconds',col=c('gray70','skyblue3','skyblue3','steelblue','gray40'),
+  ylim=c(0,1.14*max(raw$elapsed_seconds)),cex.names=.9)
 for(i in seq_len(nrow(timing))) {
   z <- raw$elapsed_seconds[raw$implementation==timing$implementation[i]]
   points(rep(pos[i],length(z)),z,pch=16)
 }
 ```
 
-The updated RuSSt workflow takes **`r format(timing$median_seconds[2],nsmall=2)` s**
-at the median, compared with **`r format(timing$median_seconds[1],nsmall=2)` s** for the
-previous native build and **`r format(timing$median_seconds[3],nsmall=2)` s** for
-SS3. Both native versions fit 178 entries under the original bounds and phase
-criteria. Native wall time includes R startup, input preparation and RDS saving.
-SS3 wall time includes its standard reports, benchmarks and forecasts. The
-timings exclude Hessian calculations.
-
-Further performance work can focus on two costs. Independent scalar evaluations
-for phase-start curvature probes can run in parallel. Fusing more of the
-length-composition projection can reduce memory traffic on the AD tape.
+Median wall time is **`r format(timing$median_seconds[4], digits=4)` s** with both
+changes, **`r format(timing$median_seconds[1], digits=4)` s** in the previous
+native build and **`r format(timing$median_seconds[5], digits=4)` s** in SS3.
+Both libraries use original starts, bounds and phase criteria for all 178
+active entries. Each four-worker fit matches its serial counterpart exactly.
+Native wall time includes R startup, input preparation and RDS saving.
+SS3 wall time includes its standard reports, benchmarks and forecasts.
+The timings exclude Hessian calculations.
 
 ## Source size and scope
 
@@ -410,9 +444,10 @@ quantities; they should not be presented as native forecasts or uncertainty.
 
 Run `sh scripts/check.sh` and `sh scripts/pacific-cod-test.sh` to exercise the
 installed package and refresh the fixed-point comparisons. For the performance
-comparison, run `sh scripts/prepare-pacific-cod-performance-baseline.sh annual`,
-`Rscript scripts/prepare-pacific-cod-performance-points.R annual` and
-`Rscript scripts/benchmark-pacific-cod-cache.R 3 annual`.
+comparison, run `sh scripts/prepare-pacific-cod-performance-baseline.sh composition`,
+`sh scripts/prepare-pacific-cod-performance-baseline.sh probes`,
+`Rscript scripts/prepare-pacific-cod-performance-points.R composition` and
+`Rscript scripts/benchmark-pacific-cod-cache.R 3 composition 4`.
 See `docs/PACIFIC-COD-PERFORMANCE.md` for the verification sequence.
 
 Run `Rscript scripts/fit-pacific-cod.R` for one native fit and

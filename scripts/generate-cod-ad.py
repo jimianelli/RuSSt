@@ -27,6 +27,21 @@ for name, source in [('biology','cod_biology'),('hybrid','hybrid'),('population'
     s = s.replace('//!','//').replace(',f64)',',S)').replace('[f64;2]', '[S;2]').replace('Ok(x as usize)', 'Ok(x.value() as usize)')
     s = s.replace('f64::max','f64::max').replace('Vec<f64>', 'Vec<S>').replace('&[f64]','&[S]').replace(': f64', ': S').replace(':f64', ':S').replace('-> f64','-> S').replace('->f64','->S').replace('sum::<f64>','sum::<S>').replace('<f64 as Scalar>', '<S as Scalar>')
     if name=='objective': s=s.replace("x:&'a[f64]", "x:&'a[S]").replace("&'a[f64]", "&'a[S]")
+    if name=='objective':
+        s, replaced = re.subn(r'fn project_length\(.*?\n\}', '''fn project_length(abundance: &[S], alk: &[S], selection: &[S]) -> Vec<S> {
+    (0..24).map(|bin| S::cod_length_bin(abundance, alk, selection, length_bin_range(bin))).collect()
+}''', s, flags=re.S)
+        assert replaced == 1, 'Expected one scalar length projection'
+        s, replaced = re.subn(r'fn selected_at_age\(.*?\n\}', '''fn selected_at_age(alk: &[S], selection: &[S]) -> S {
+    S::cod_dot(alk.iter().copied().zip(selection.iter().copied()))
+}''', s, flags=re.S)
+        assert replaced == 1, 'Expected one scalar selected-age calculation'
+        s, replaced = re.subn(r'fn project_age\(.*?\n\}', '''fn project_age(selected_abundance: &[S], error: &[S]) -> Vec<S> {
+    (0..13).map(|bin| S::cod_dot(
+        selected_abundance.iter().copied().zip(error[bin..].iter().copied().step_by(13))
+    )).collect()
+}''', s, flags=re.S)
+        assert replaced == 1, 'Expected one scalar age error projection'
     if name=='biology':
         s, replaced = re.subn(r'pub fn cdf\(x: S\) -> S \{.*?\n\}\nfn key\(.*?\n\}', '''use crate::ad::CodCdfBoundary;
 fn key(mean: S, sd: S, lower: &[S]) -> Vec<S> {

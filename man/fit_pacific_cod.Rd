@@ -9,7 +9,8 @@ fit_pacific_cod(
   parameters = model$start,
   max_iterations = 1000L,
   tolerance = 1e-04,
-  phased = TRUE
+  phased = TRUE,
+  curvature_threads = 4L
 )
 }
 \arguments{
@@ -24,10 +25,15 @@ recruitment deviation vector must sum to zero.}
 \item{tolerance}{Maximum sine-coordinate tangent gradient for convergence.}
 
 \item{phased}{Whether to activate parameters in their original input phases.}
+
+\item{curvature_threads}{Requested Rust workers for the independent
+phase-start curvature probes, from 1 to 16. The available CPU count can
+lower this limit. Use 1 for serial probes.}
 }
 \value{
 Parameters, objective, convergence flag, gradient diagnostic, counts
-  and a phase table. A false convergence flag must not be treated as a fit.
+  and a phase table, plus curvature probe counts, elapsed time and worker
+  limit. A false convergence flag must not be treated as a fit.
 }
 \description{
 Fit the supported Pacific cod historical model with native reverse derivatives

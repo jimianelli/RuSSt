@@ -9,14 +9,13 @@ constraint leaves 177 independent directions. The full historical objective
 and fixed-point derivatives are checked against the pinned SS3 executable;
 ADMB's tiny algorithmic boundary derivative is identified separately.
 
-Native and SS3 fitted objectives differ by 1.93e-11. The largest parameter
-difference is 3.15e-6. All three native fits satisfy the input gradient criterion.
-The forward annual pass and fused age–length derivatives bring the median native
-workflow to 8.249 s, down from 18.443 s for the preceding build. SS3 takes 17.220 s
-in the same paired benchmark, a 2.09-fold wall-time speedup for native fitting on
-this case. Both native builds take 500 optimizer iterations and 507 gradient
-evaluations. See [PACIFIC-COD-PERFORMANCE.md](PACIFIC-COD-PERFORMANCE.md) for workflow
-definitions, gradient equivalence and peak memory.
+Native and SS3 fitted objectives differ by 1.95e-11. The largest parameter
+difference is 3.15e-6. All fits satisfy the input gradient criterion. With four
+workers for phase-start curvature probes and fused composition projections,
+the median native workflow takes 4.991 s. The previous native build takes
+8.184 s and SS3 takes 17.010 s in the same paired benchmark. All native builds
+take 500 optimizer iterations and 507 gradient evaluations.
+[Pacific cod performance](PACIFIC-COD-PERFORMANCE.md)
 
 Run `Rscript scripts/fit-pacific-cod.R`, or call `fit_pacific_cod(model)` in R.
 The full-fit r4ss bridge works but still invokes SS3 to write reports; it is

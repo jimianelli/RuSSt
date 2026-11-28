@@ -1,8 +1,8 @@
 # Pacific cod native fit and automatic differentiation
 
-The current annual evaluation and fused bin derivatives bring the paired full
-native median to 8.249 s versus SS3's 17.220 s. The 46-second results below document
-the earlier `6f49549` build. [Pacific cod performance](PACIFIC-COD-PERFORMANCE.md)
+The current parallel probes and fused compositions bring the paired full native
+median to 4.991 s versus SS3's 17.010 s. The 46-second results below document the
+earlier `6f49549` build. [Pacific cod performance](PACIFIC-COD-PERFORMANCE.md)
 
 
 This supersedes the fixed-parameter `ce6402c` checkpoint for the supported

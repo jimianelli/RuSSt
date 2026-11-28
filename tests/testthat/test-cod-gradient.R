@@ -41,3 +41,20 @@ test_that('active recording preserves feasible gradients and excludes fixed slot
   expect_equal(unname(active$unconstrained_gradient[m$phase<=0]),rep(0,sum(m$phase<=0)))
   expect_lt(active$nodes, full$nodes)
 })
+
+test_that('parallel curvature preserves the serial fit and probe count', {
+  m <- objective_input()$model
+  m$phase[] <- -1L
+  m$phase[c(20, 25, 27)] <- 1L
+  m$phase[28] <- 2L
+  m$lower[28] <- 0
+  m$upper[28] <- 1
+  serial <- fit_pacific_cod(m, max_iterations = 3L, curvature_threads = 1L)
+  parallel <- fit_pacific_cod(m, max_iterations = 3L, curvature_threads = 2L)
+  expect_equal(serial$curvature_evaluations, 14)
+  expect_identical(parallel$curvature_evaluations, serial$curvature_evaluations)
+  expect_identical(parallel$parameters, serial$parameters)
+  expect_identical(parallel$value, serial$value)
+  expect_identical(parallel$phases, serial$phases)
+  expect_identical(parallel$value_evaluations, serial$value_evaluations)
+})

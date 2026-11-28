@@ -1,5 +1,71 @@
 # Pacific cod evaluation and AD performance
 
+## Parallel curvature probes and fused composition projections
+
+`fit_pacific_cod(..., curvature_threads = 4L)` distributes phase-start
+finite-difference probe pairs across four Rust workers by default, up to
+the available CPU count. Use `1L` for serial probes or request up to 16
+workers. Every worker evaluates scalar objectives from a private copy of
+the current parameter vector. RuSSt joins the blocks in coordinate order
+and runs the line search and reverse-mode gradient sequentially.
+
+One fused reverse node accumulates each observed length bin across age
+and fine length. The length-conditioned age likelihood uses fused dot
+products for both selection by age and age-error projection. Each node
+stores the relevant local partial derivatives for the reverse pass. The
+scalar evaluator uses integer fine-bin ranges and retains each bin's
+original accumulation order. The normal CDF and previously fused
+age–length bins remain part of the calculation.
+
+Against the previous native library at seven fixed points, the objective and
+prediction arrays agree bit for bit. The largest absolute active-gradient
+difference is 2.91e-11. At original starts the full reverse tape drops from
+1,896,124 to 1,421,329 nodes. These counts exclude the separate array of
+partial derivatives used by the fused nodes. The process memory benchmark
+includes that storage.
+
+| Workflow | Median seconds | Range seconds | Median peak MiB |
+|---|---:|---:|---:|
+| Previous RuSSt (`3a7761c`) | 8.184 | 8.006–8.346 | 332.3 |
+| Parallel probes only (four workers) | 6.819 | 6.637–6.876 | 342.3 |
+| Fused composition only (serial probes) | 6.200 | 5.998–6.254 | 272.1 |
+| Both changes | 4.991 | 4.919–4.996 | 280.0 |
+| SS3 executable | 17.010 | 17.007–17.100 | 235.7 |
+
+The combined workflow takes 39% less wall time than the previous RuSSt
+build and runs 3.41 times as fast as SS3 for these runs. All four RuSSt
+workflows use 500 optimizer iterations and 507 reverse gradients. In the fused
+build, the 1,466 curvature probes take a median 1.641 s serially and
+0.479 s with four workers. The combined fit's objective differs from the
+SS3 optimum by 1.95e-11. The 24 Rust tests and 691 installed R checks pass.
+
+The benchmark builds parallel probes alone by applying the current optimizer
+and R wrapper to the `3a7761c` source. It measures fusion alone with one
+worker and both changes with four. Each four-worker run matches its serial
+counterpart on parameters, objective, phase table and evaluation counts.
+Elapsed times include the same fresh R process, input read and output saving
+for each native build. SS3 performs its built-in reports and forecasts.
+All workflows exclude Hessians.
+
+```sh
+sh scripts/check.sh
+sh scripts/prepare-pacific-cod-performance-baseline.sh composition
+sh scripts/prepare-pacific-cod-performance-baseline.sh probes
+Rscript scripts/prepare-pacific-cod-performance-points.R composition
+Rscript scripts/check-pacific-cod-composition.R
+Rscript scripts/benchmark-pacific-cod-cache.R 3 composition 4
+Rscript scripts/pacific-cod-objective.R
+Rscript scripts/compare-pacific-cod-fit.R
+Rscript scripts/check-pacific-cod-gradient.R
+Rscript scripts/pacific-cod-r4ss.R
+sh scripts/pacific-cod-vignette.sh
+sh scripts/package-check.sh
+```
+
+The private vignette shows the split timings alongside the independent SS3
+gradient and objective evidence. The raw and summary CSVs are
+`benchmarks/pacific-cod/composition-fit-*.csv`.
+
 ## Annual evaluation and fused derivatives
 
 The previous `be82a85` fit cached biology across repeated passes. The current
@@ -70,9 +136,8 @@ sh scripts/pacific-cod-vignette.sh
 sh scripts/package-check.sh
 ```
 
-The remaining high-value options are parallel evaluation of independent scalar
-curvature probes and fused length-composition projections. Each option can be
-tested against the same objective, gradient and full-fit evidence.
+The next checkpoint above tests parallel curvature probes and fused composition
+projections against this annual evaluator.
 
 ## Earlier caching checkpoint
 

@@ -9,14 +9,13 @@ constraint leaves 177 independent directions. The full historical objective
 and fixed-point derivatives are checked against the pinned SS3 executable;
 ADMB's tiny algorithmic boundary derivative is identified separately.
 
-Native and SS3 fitted objectives differ by 1.93e-11. The largest parameter
-difference is 3.15e-6. All three native fits satisfy the input gradient criterion.
-The forward annual pass and fused age–length derivatives bring the median native
-workflow to 8.249 s, down from 18.443 s for the preceding build. SS3 takes 17.220 s
-in the same paired benchmark, a 2.09-fold wall-time speedup for native fitting on
-this case. Both native builds take 500 optimizer iterations and 507 gradient
-evaluations. See [PACIFIC-COD-PERFORMANCE.md](PACIFIC-COD-PERFORMANCE.md) for workflow
-definitions, gradient equivalence and peak memory.
+Native and SS3 fitted objectives differ by 1.95e-11. The largest parameter
+difference is 3.15e-6. All fits satisfy the input gradient criterion. With four
+workers for phase-start curvature probes and fused composition projections,
+the median native workflow takes 4.991 s. The previous native build takes
+8.184 s and SS3 takes 17.010 s in the same paired benchmark. All native builds
+take 500 optimizer iterations and 507 gradient evaluations.
+[Pacific cod performance](PACIFIC-COD-PERFORMANCE.md)
 
 Run `Rscript scripts/fit-pacific-cod.R`, or call `fit_pacific_cod(model)` in R.
 The full-fit r4ss bridge works but still invokes SS3 to write reports; it is
@@ -25,16 +24,17 @@ The private rendered vignette is `.local/reports/pacific-cod-vignette.html`.
 See [PACIFIC-COD-FIT.md](PACIFIC-COD-FIT.md) for assumptions, equations, gradient
 checks, fit/timing evidence, reproducible commands and remaining limits.
 
-Current installed-package validation: **22 Rust tests and 685 R expectations**,
+Current installed-package validation: **24 Rust tests and 691 R expectations**,
 zero failures/warnings/skips. Package check: zero errors/notes, one existing
 Rust-runtime symbol warning. Independent R model/component checks are retained.
 Gradient evidence covers all 178 entries at three executable points, with the
 ADMB boundary correction and explicit 2e-8 absolute stationary allowance.
-Three previous-native, three optimized-native and three SS3 fits converge from
-original starts. Across seven fixed points the annual pass agrees exactly on objective totals.
-Scaled prediction discrepancies are below 1e-14 and scaled gradient
-discrepancies are below 3e-9. The number-dependent plus group and all
-fixed-parameter SS3 checks are exercised.
+Three repetitions each cover the previous native build, parallel probes alone,
+fused projections alone, both changes, and SS3. Parallel and serial outcomes are
+identical for each projection implementation. At seven fixed points the fused
+objective and predictions agree bit for bit with the previous build. The largest
+absolute active-gradient discrepancy is 2.91e-11. The independent R and
+executable objective and gradient checks cover the optimized evaluator.
 The full-fit r4ss bridge imports 67 rows and checks all exported parameters.
 The Quarto document renders with equations, visible source, fit/gradient/timing
 tables and plots. See PACIFIC-COD-FIT.md for exact command scopes and limits.

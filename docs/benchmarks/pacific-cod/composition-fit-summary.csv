@@ -1,0 +1,6 @@
+"implementation","repetitions","median_seconds","minimum_seconds","maximum_seconds","median_maximum_rss_bytes"
+"Both changes",3,4.991,4.919,4.996,293634048
+"Fused composition",3,6.2,5.998,6.254,285327360
+"Parallel probes",3,6.819,6.637,6.876,358891520
+"Previous RuSSt",3,8.18399999999999,8.006,8.34599999999999,348454912
+"SS3 executable",3,17.01,17.007,17.1,247136256

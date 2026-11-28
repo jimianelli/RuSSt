@@ -1,5 +1,7 @@
 # RuSSt 0.0.1
 
+* `fit_pacific_cod()` adds configurable Rust workers for phase-start curvature probes. Fused length and age composition projections reduce reverse-mode tape work and preserve the scalar bin predictions.
+
 * Pacific cod fitting advances growth and population in one annual pass. Fused age–length bin derivatives reduce reverse-tape work while retaining the normal CDF and checked historical objective.
 
 * `cod_gradient()` adds optional active-only recording while preserving the default full-slot derivatives. Pacific cod fitting reuses number-independent biology within each evaluation and records only each phase's active derivatives, with unchanged objective values and verified gradients.

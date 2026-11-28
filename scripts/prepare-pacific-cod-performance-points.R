@@ -1,7 +1,8 @@
 args <- commandArgs(TRUE)
-variant <- if (length(args)) match.arg(args[1], c('cache','annual')) else 'cache'
-annual <- variant == 'annual'
-library_path <- if (annual) '.local/before-causal-library' else '.local/performance-baseline-library'
+variant <- if (length(args)) match.arg(args[1], c('cache','annual','composition')) else 'cache'
+library_path <- switch(variant, cache = '.local/performance-baseline-library',
+  annual = '.local/before-causal-library', composition = '.local/before-composition-library')
+stopifnot(file.exists(file.path(library_path, 'RuSSt', 'DESCRIPTION')))
 .libPaths(c(library_path,.libPaths()))
 library(RuSSt)
 x <- readRDS('.local/external/ebspcod/objective-results.rds')
@@ -17,7 +18,9 @@ for(i in 1:3){
 baseline<-lapply(x,function(z)list(model=z$model,parameters=z$parameters,
   objective=cod_objective(z$model,z$parameters),prediction=cod_predict(z$model,z$parameters),
   derivative=cod_gradient(z$model,z$parameters)))
-stopifnot(baseline[[1]]$derivative$nodes == (if (annual) 4043050 else 13699494))
-file <- if (annual) 'before-causal.rds' else 'performance-baseline.rds'
+expected_nodes <- switch(variant, cache = 13699494, annual = 4043050, composition = 1896124)
+stopifnot(baseline[[1]]$derivative$nodes == expected_nodes)
+file <- switch(variant, cache = 'performance-baseline.rds', annual = 'before-causal.rds',
+  composition = 'before-composition.rds')
 saveRDS(baseline,file.path('.local/external/ebspcod',file))
 cat('Baseline points:',length(baseline),'nodes:',baseline[[1]]$derivative$nodes,'\n')

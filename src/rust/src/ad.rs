@@ -3,22 +3,184 @@
 use std::cell::RefCell;
 use std::iter::Sum;
 use std::ops::{Add,Sub,Mul,Div,Neg,AddAssign,SubAssign,MulAssign,DivAssign};
-const NONE:usize=usize::MAX;
-#[derive(Clone,Copy)]struct Edge{parent:usize,weight:f64}
-#[derive(Clone,Copy)]struct Node{edges:[Edge;2]}
-thread_local!{static NODES:RefCell<Vec<Node>>=const{RefCell::new(Vec::new())};}
-#[derive(Clone,Copy,Debug)]pub struct Reverse{pub value:f64,index:usize}
-impl Reverse{
- pub fn constant(value:f64)->Self{Self{value,index:NONE}}
- pub fn input(value:f64)->Self{NODES.with(|store|{let mut nodes=store.borrow_mut();let index=nodes.len();nodes.push(Node{edges:[Edge{parent:NONE,weight:0.0};2]});Self{value,index}})}
- fn operation(value:f64,a:Self,da:f64,b:Self,db:f64)->Self{
-  if a.index==NONE&&b.index==NONE{return Self::constant(value)}
-  NODES.with(|store|{let mut nodes=store.borrow_mut();let index=nodes.len();nodes.push(Node{edges:[Edge{parent:a.index,weight:da},Edge{parent:b.index,weight:db}]});Self{value,index}})
- }
- pub fn begin(){NODES.with(|store|store.borrow_mut().clear());}
- pub fn backward(self,inputs:usize)->(Vec<f64>,usize){NODES.with(|store|{let nodes=store.borrow();let mut adj=vec![0.0;nodes.len()];if self.index!=NONE{adj[self.index]=1.0;}
-  for i in(0..nodes.len()).rev(){let seed=adj[i];if seed==0.0{continue}for edge in nodes[i].edges{if edge.parent!=NONE{adj[edge.parent]+=seed*edge.weight;}}}
-  adj.truncate(inputs);(adj,nodes.len())})}
+const NONE: usize = usize::MAX;
+const PROJECTION: usize = usize::MAX - 1;
+
+#[derive(Clone, Copy)]
+struct Edge {
+    parent: usize,
+    weight: f64,
+}
+
+#[derive(Clone, Copy)]
+struct Node {
+    edges: [Edge; 2],
+}
+
+struct Tape {
+    nodes: Vec<Node>,
+    projection_edges: Vec<Edge>,
+    projection_spans: Vec<std::ops::Range<usize>>,
+}
+
+impl Tape {
+    const fn new() -> Self {
+        Self {
+            nodes: Vec::new(),
+            projection_edges: Vec::new(),
+            projection_spans: Vec::new(),
+        }
+    }
+
+    fn push(&mut self, value: f64, edges: [Edge; 2]) -> Reverse {
+        let index = self.nodes.len();
+        self.nodes.push(Node { edges });
+        Reverse { value, index }
+    }
+
+    #[inline]
+    fn push_partial(&mut self, parent: Reverse, weight: f64) {
+        if parent.index != NONE && weight != 0.0 {
+            self.projection_edges.push(Edge { parent: parent.index, weight });
+        }
+    }
+
+    fn finish_projection(&mut self, value: f64, begin: usize) -> Reverse {
+        let end = self.projection_edges.len();
+        if begin == end {
+            return Reverse::constant(value);
+        }
+        // The first edge tags a variable-arity node. The second stores its
+        // span index, keeping ordinary unary and binary nodes the same size.
+        let span = self.projection_spans.len();
+        self.projection_spans.push(begin..end);
+        self.push(value, [
+            Edge { parent: PROJECTION, weight: 0.0 },
+            Edge { parent: span, weight: 0.0 },
+        ])
+    }
+}
+
+thread_local! {
+    static TAPE: RefCell<Tape> = const { RefCell::new(Tape::new()) };
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Reverse {
+    pub value: f64,
+    index: usize,
+}
+
+impl Reverse {
+    pub fn constant(value: f64) -> Self {
+        Self { value, index: NONE }
+    }
+
+    pub fn input(value: f64) -> Self {
+        TAPE.with(|store| {
+            store.borrow_mut().push(value, [Edge { parent: NONE, weight: 0.0 }; 2])
+        })
+    }
+
+    fn operation(value: f64, a: Self, da: f64, b: Self, db: f64) -> Self {
+        if a.index == NONE && b.index == NONE {
+            return Self::constant(value);
+        }
+        TAPE.with(|store| {
+            store.borrow_mut().push(value, [
+                Edge { parent: a.index, weight: da },
+                Edge { parent: b.index, weight: db },
+            ])
+        })
+    }
+
+    pub fn begin() {
+        TAPE.with(|store| {
+            let mut tape = store.borrow_mut();
+            tape.nodes.clear();
+            tape.projection_edges.clear();
+            tape.projection_spans.clear();
+        });
+    }
+
+    pub fn backward(self, inputs: usize) -> (Vec<f64>, usize) {
+        TAPE.with(|store| {
+            let tape = store.borrow();
+            let mut adj = vec![0.0; tape.nodes.len()];
+            if self.index != NONE {
+                adj[self.index] = 1.0;
+            }
+            for (i, node) in tape.nodes.iter().enumerate().rev() {
+                let seed = adj[i];
+                if seed == 0.0 {
+                    continue;
+                }
+                let edges = if node.edges[0].parent == PROJECTION {
+                    let span = &tape.projection_spans[node.edges[1].parent];
+                    &tape.projection_edges[span.clone()]
+                } else {
+                    &node.edges[..]
+                };
+                for edge in edges {
+                    if edge.parent != NONE {
+                        adj[edge.parent] += seed * edge.weight;
+                    }
+                }
+            }
+            adj.truncate(inputs);
+            (adj, tape.nodes.len())
+        })
+    }
+
+    /// Record a sum of products with one node and the active local partials.
+    pub(crate) fn cod_dot(pairs: impl Iterator<Item = (Self, Self)>) -> Self {
+        TAPE.with(|store| {
+            let mut tape = store.borrow_mut();
+            let begin = tape.projection_edges.len();
+            let mut value = 0.0;
+            for (a, b) in pairs {
+                value += a.value * b.value;
+                tape.push_partial(a, b.value);
+                tape.push_partial(b, a.value);
+            }
+            tape.finish_projection(value, begin)
+        })
+    }
+
+    /// Project one observed length bin. Fine-bin abundance is summed in the
+    /// scalar model's order: age first, then fine length within the observed bin.
+    pub(crate) fn cod_length_bin(
+        abundance: &[Self],
+        age_length_key: &[Self],
+        selection: &[Self],
+        lengths: std::ops::Range<usize>,
+    ) -> Self {
+        const MAX_FINE_LENGTHS: usize = 10;
+        assert!(lengths.len() <= MAX_FINE_LENGTHS);
+        TAPE.with(|store| {
+            let mut tape = store.borrow_mut();
+            let begin = tape.projection_edges.len();
+            let mut value = 0.0;
+            let mut selection_partials = [0.0; MAX_FINE_LENGTHS];
+            for (age, &amount) in abundance.iter().enumerate() {
+                let mut amount_partial = 0.0;
+                for (within_bin, length) in lengths.clone().enumerate() {
+                    let key = age_length_key[age * selection.len() + length];
+                    let selected = selection[length];
+                    let at_length = amount.value * key.value;
+                    value += at_length * selected.value;
+                    amount_partial += key.value * selected.value;
+                    tape.push_partial(key, amount.value * selected.value);
+                    selection_partials[within_bin] += at_length;
+                }
+                tape.push_partial(amount, amount_partial);
+            }
+            for (length, partial) in lengths.zip(selection_partials) {
+                tape.push_partial(selection[length], partial);
+            }
+            tape.finish_projection(value, begin)
+        })
+    }
 }
 // ADMB's standard robust-exponential equations, independently implemented as
 // value/local derivative. ADMB source provenance/notice: inst/ADMB-LICENSE.txt.
@@ -200,6 +362,61 @@ impl Reverse {
                 }
             }
         }
+    }
+
+    #[test]
+    fn composition_projections_preserve_values_and_active_gradients() {
+        let inputs = || {
+            let a = Reverse::input(2.7);
+            let b = Reverse::input(0.3);
+            let c = Reverse::input(0.85);
+            // Reusing variables gives the same tape parent multiple edges.
+            let abundance = [a, Reverse::constant(1.8), b];
+            let key = [
+                b, Reverse::constant(0.0), a, c,
+                c, Reverse::constant(0.2), b, b,
+                Reverse::constant(0.1), c, a, Reverse::constant(0.4),
+            ];
+            let selection = [c, b, Reverse::constant(0.0), a];
+            (abundance, key, selection)
+        };
+
+        for (begin, end) in [(0, 1), (0, 4), (1, 4)] {
+            Reverse::begin();
+            let (abundance, key, selection) = inputs();
+            let mut length = Reverse::constant(0.0);
+            for (age, &amount) in abundance.iter().enumerate() {
+                for bin in begin..end {
+                    length += amount * key[age * selection.len() + bin] * selection[bin];
+                }
+            }
+            let dot: Reverse = key[begin..end].iter().zip(&selection[begin..end])
+                .map(|(a, b)| *a * *b).sum();
+            let expanded = length + dot;
+            let (expected, expanded_nodes) = expanded.backward(3);
+
+            Reverse::begin();
+            let (abundance, key, selection) = inputs();
+            let length = Reverse::cod_length_bin(&abundance, &key, &selection, begin..end);
+            let dot = Reverse::cod_dot(
+                key[begin..end].iter().copied().zip(selection[begin..end].iter().copied())
+            );
+            let fused = length + dot;
+            let (actual, fused_nodes) = fused.backward(3);
+
+            assert_eq!(fused.value.to_bits(), expanded.value.to_bits());
+            assert!(fused_nodes < expanded_nodes);
+            for (actual, expected) in actual.iter().zip(expected) {
+                assert!((actual - expected).abs() <= 1e-14 * (1.0 + expected.abs()));
+            }
+        }
+
+        // Constant projections create no tape nodes.
+        Reverse::begin();
+        let constant_pair = [(Reverse::constant(2.0), Reverse::constant(3.0))];
+        let dot = Reverse::cod_dot(constant_pair.into_iter());
+        assert_eq!(dot.value, 6.0);
+        assert_eq!(dot.backward(0).1, 0);
     }
 
  #[test] fn variable_power_chain_rule(){
