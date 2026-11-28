@@ -63,7 +63,7 @@ The Quarto sources and aggregate benchmark tables are in this repository.
 Each walkthrough uses its original assessment bundle. Keep those inputs and
 the detailed rendered reports under `.local`. Run `sh scripts/check.sh` first.
 
-To render either walkthrough, use Quarto and knitr. The input adapters were
+To render the walkthroughs, use Quarto and knitr. The halibut and cod input adapters were
 tested with r4ss 1.44.0. The reporting bridge uses SS3 to generate reports and
 reads them with a separately installed r4ss 1.56.0 from
 `sh scripts/prepare-vignette-r4ss.sh`.
@@ -101,6 +101,20 @@ sh scripts/pacific-cod-vignette.sh
 
 The rendered walkthrough is `.local/reports/pacific-cod-vignette.html`. It uses
 the committed timing tables. [Benchmark reproduction](docs/PACIFIC-COD-PERFORMANCE.md)
+
+### Pacific hake
+
+The public 2025 base case exercises chained historical Baranov and
+catch-conditioned hybrid-F replays and conditional survey fitting at the
+original start and the fitted SS3 parameter point. The runner pins all
+five input files and the reference executable. [Quarto walkthrough](docs/pacific-hake-vignette.qmd)
+
+```sh
+sh scripts/ss3-reference.sh  # stages the pinned macOS arm64 SS3 executable
+sh scripts/pacific-hake-vignette.sh
+```
+
+The rendered walkthrough is `.local/reports/pacific-hake-vignette.html`.
 
 ## Bring a new case
 

@@ -1,0 +1,250 @@
+---
+title: "Pacific hake in RuSSt"
+subtitle: "The public 2025 Stock Synthesis base case, 1966–2024"
+format:
+  html:
+    toc: true
+    embed-resources: true
+    code-tools: true
+execute:
+  message: false
+---
+
+```{r}
+#| include: false
+root <- normalizePath(if (file.exists("../DESCRIPTION")) ".." else ".")
+knitr::opts_knit$set(root.dir = root)
+.libPaths(c(file.path(root, ".local/library"), .libPaths()))
+case <- path.expand(Sys.getenv("RUSST_HAKE_DIR", ".local/external/pacific-hake-2025"))
+case <- normalizePath(if (startsWith(case, "/")) case else file.path(root, case))
+read_case <- function(name) utils::read.csv(file.path(case, name))
+ss3_runs <- read_case("ss3-summary.csv")
+replay <- read_case("replay-summary.csv")
+timing <- read_case("replay-timing.csv")
+hybrid <- read_case("hybrid-checks.csv")
+trajectory <- read_case("hybrid-trajectory.csv")
+indices <- read_case("index-summary.csv")
+variance <- read_case("index-variance.csv")
+stopifnot(setequal(replay$point, c("initial", "fit")),
+          setequal(hybrid$point, c("initial", "fit")),
+          all(replay$failures == 0), all(hybrid$failures == 0),
+          all(indices$max_prediction_bound_fraction <= 1),
+          all(indices$max_loss_bound_fraction <= 1))
+point <- function(x) ifelse(x == "initial", "Control-file start", "SS3 fitted point")
+sci <- function(x) formatC(x, format = "e", digits = 2)
+```
+
+## Run the original case
+
+The 2025 Pacific hake base model covers 59 historical years, one annual season,
+one area, an aggregate population with ages 0–20+, one fishery and two survey
+indices. The five original files are staged byte-for-byte from the public
+`model-files` revision `121df720f423df04fdf74a1c5aa6ad8b5807bece`. The original
+starter uses the control-file starts.
+[Assessment report](https://doi.org/10.25923/b5xs-s331) ·
+[Pinned model inputs](https://github.com/pacific-hake/hake-assessment/tree/121df720f423df04fdf74a1c5aa6ad8b5807bece/models/2025) ·
+[Input repository license](https://github.com/pacific-hake/hake-assessment/blob/121df720f423df04fdf74a1c5aa6ad8b5807bece/LICENSE)
+
+The comparisons use two SS3 parameter points. One evaluates the original
+control-file starts. The other evaluates the fitted parameter point from the
+original-start SS3 run. RuSSt recalculates historical mortality, catches,
+abundance and spawning from supplied reference inputs and estimates survey
+parameters conditionally. A standalone native fit still needs hake-specific
+initialization, Beverton–Holt recruitment deviations, time-varying selection,
+composition likelihood and Student’s t survey loss. Assessment forecasts and
+covariance remain SS3 outputs.
+
+## Replay the historical population
+
+For age $a$ and year $y$, instantaneous fishing mortality $F_{y,a}$ gives
+total mortality $Z_{y,a}=M_{y,a}+F_{y,a}$ and survivors
+$S_{y,a}=N_{y,a}e^{-Z_{y,a}}$. Baranov dead removals are
+
+$$
+C_{y,a}=N_{y,a}F_{y,a}\frac{1-e^{-Z_{y,a}}}{Z_{y,a}}.
+$$
+
+RuSSt carries ages 1–20+ forward from the first January state using annual
+age-zero recruits supplied by SS3. The plus group contains survivors from
+both age 19 and age 20+. The last ageing comparison ends in January 2024.
+Catches and midyear numbers also include the terminal historical year.
+
+```{r}
+#| results: asis
+step <- readLines(file.path(root, "src/rust/src/step.rs"))
+first <- grep("let z=if pope", step, fixed = TRUE)
+last <- grep("out.next[group+", step, fixed = TRUE)
+cat("```rust\n", paste(step[first:last], collapse = "\n"), "\n```\n", sep = "")
+```
+
+### Use reported F at age
+
+The first pass exercises the installed `fleet_step()` with printed F-at-age.
+It propagates the six-significant-digit print intervals for initial numbers,
+M, F, age-zero recruitment and weights through the time series, then allows
+for the printed comparison values. Counts exclude seeded and supplied January
+age cells. An independent R Baranov calculation checks the Rust result.
+A one-year shift in the F inputs fails the same bounds.
+Replay script is `scripts/compare-pacific-hake-replay.R`.
+
+```{r}
+#| echo: false
+metrics <- c(start = "January numbers at ages 1–20+", mid = "Midyear numbers",
+             dead_age = "Dead removals at age", Z = "Total mortality at age",
+             dead_numbers = "Total dead numbers", retained_biomass = "Retained biomass")
+knitr::kable(data.frame(
+  Point = point(replay$point), Quantity = unname(metrics[replay$metric]),
+  Values = replay$checked, "Largest scaled error" = sci(replay$max_scaled),
+  "Largest fraction of print bound" = round(replay$max_print_fraction, 3),
+  check.names = FALSE
+))
+```
+
+### Solve F from original catch targets
+
+The next pass uses native `hybrid_step()` with the original retained catch
+targets and weights. It solves apical F from SS3's supplied selectivity at
+age, five hybrid tuning iterations and the original 1.5 F cap. Empirical
+weight defaults cover 1966–1974 and annual records cover 1975–2024.
+Spawning uses half the fecundity in the aggregate population and
+pre-settlement numbers. Age zero contributes its initialized abundance to
+first-year spawning, and enters after spawning in subsequent years. The
+acoustic pre-q biomass check uses the native midyear abundance and the
+reported survey selectivity with original weights.
+Hybrid comparison script is `scripts/compare-pacific-hake-hybrid.R`.
+
+```{r}
+#| echo: false
+labels <- c(mid_numbers = "Midyear numbers", z = "Total mortality at age",
+            f_age = "Fishing mortality at age", f = "Apical F",
+            catch_numbers = "Dead removals at age", catch_biomass = "Retained biomass",
+            spawning = "Spawning biomass", next_numbers_ages_1_20 = "Next January ages 1–20+",
+            acoustic_pre_q_biomass = "Acoustic selected biomass before q")
+knitr::kable(data.frame(Point = point(hybrid$point),
+                        Quantity = unname(labels[hybrid$metric]),
+                        Values = hybrid$values,
+                        "Largest scaled error" = sci(hybrid$max_scaled),
+                        check.names = FALSE))
+```
+
+All `r format(sum(hybrid$values), big.mark = ",")` comparisons pass a
+scaled tolerance of $3\times 10^{-5}$. Scaled errors divide the absolute
+difference by $\max(1,|\mathrm{SS3}|)$. Independent R equations verify the
+native steps. Negative controls change the cap, omit the tuning and use
+post-settlement numbers for spawning.
+
+```{r}
+#| label: fig-hake-hybrid
+#| echo: false
+#| fig-cap: "Hybrid F and spawning biomass at both parameter points. Dashed RuSSt trajectories overlay SS3."
+#| fig-alt: "Four panels show overlapping RuSSt and SS3 fishing mortality and spawning biomass from 1966 through 2024 at initial and fitted parameters."
+#| fig-width: 9
+#| fig-height: 5.4
+series <- do.call(rbind, lapply(c("SS3", "RuSSt"), function(engine) {
+  prefix <- if (engine == "SS3") "ss3_" else "native_"
+  rbind(
+    data.frame(year = trajectory$year, point = point(trajectory$point),
+               quantity = "Apical fishing mortality", engine,
+               value = trajectory[[paste0(prefix, "f")]]),
+    data.frame(year = trajectory$year, point = point(trajectory$point),
+               quantity = "Spawning biomass (million t)", engine,
+               value = trajectory[[paste0(prefix, "spawning")]] / 1e6)
+  )
+}))
+series$engine <- factor(series$engine, levels = c("SS3", "RuSSt"))
+ggplot2::ggplot(series, ggplot2::aes(year, value, colour = engine, linetype = engine)) +
+  ggplot2::geom_line(linewidth = 0.65) +
+  ggplot2::facet_grid(quantity ~ point, scales = "free_y") +
+  ggplot2::scale_colour_manual(values = c(SS3 = "#28353f", RuSSt = "#027e82")) +
+  ggplot2::scale_linetype_manual(values = c(SS3 = "solid", RuSSt = "longdash")) +
+  ggplot2::labs(x = "Historical year", y = NULL, colour = NULL, linetype = NULL) +
+  ggplot2::theme_minimal(base_size = 12) +
+  ggplot2::theme(legend.position = "top")
+```
+
+## Estimate survey parameters conditionally
+
+Native `fit_log_indices()` reproduces SS3’s profiled catchabilities at fixed
+pre-q coefficients and effective log SD. The 15 used acoustic observations and
+14 used age-1 observations are matched by fleet and year at each point.
+RuSSt checks the acoustic lognormal likelihood. An independent R calculation
+checks the age-1 Student’s t likelihood with 13 degrees of freedom.
+Survey comparison script is `scripts/compare-pacific-hake-indices.R`.
+
+```{r}
+#| echo: false
+knitr::kable(data.frame(
+  Point = point(indices$checkpoint), Survey = indices$survey, Used = indices$n_used,
+  "SS3 log q" = indices$ss3_log_q, "RuSSt log q" = indices$rust_log_q,
+  "Largest prediction error (relative)" = sci(indices$max_prediction_relative_error),
+  "Likelihood check" = indices$loss_source, check.names = FALSE
+), digits = 8)
+```
+
+At the fitted-state acoustic coefficients, `fit_index_variance()` estimates q
+and additive extra log SD from the control-file starts. The extra log SD is
+`r sprintf("%.8f", variance$rust_extra_sd)` in RuSSt and
+`r sprintf("%.6f", variance$ss3_extra_sd)` in SS3. The independent R conditional
+profile gives `r sprintf("%.8f", variance$r_profile_extra_sd)`.
+
+## SS3 estimation, uncertainty and timing
+
+The pinned v3.30.26 ARM64 executable uses ADMB 13.2. The fixed run uses
+`-nohess -stopph 0` and estimates only the dummy parameter. Each estimation
+run starts from the original files. The estimation exit status was zero,
+with final maximum gradient above the starter’s $10^{-5}$ criterion.
+The fitted result is a comparison point. Warnings include the legacy
+weight and time-varying biology conventions. The Hessian-enabled run
+calculates SS3 uncertainty.
+
+```{r}
+#| echo: false
+run_label <- c(initial = "SS3 fixed start", fit = "SS3 estimate, -nohess",
+               `fit-hessian` = "SS3 estimate and Hessian")
+knitr::kable(data.frame(
+  Workload = unname(run_label[ss3_runs$run]), Active = ss3_runs$parameters,
+  Objective = formatC(ss3_runs$objective, format = "f", digits = 6),
+  "Maximum gradient" = sci(ss3_runs$max_gradient),
+  "Wall time (s)" = ss3_runs$wall_seconds, Warnings = ss3_runs$warnings,
+  check.names = FALSE
+), digits = 3)
+```
+
+These timings were collected on an Apple M4 Max. The SS3 single-run wall
+times include input, reporting and configured
+forecast work. RuSSt’s installed fixed-F replay using parsed reference
+inputs took `r paste(sprintf("%.2f", timing$replay_ms), collapse = " and ")` ms
+for the full 59-year history at the start and fitted points, respectively.
+The replay times are medians of five batches of 50 histories. These are
+different workloads.
+
+## Reproduce and import reports
+
+From the RuSSt root, using the pinned executable at `.local/ss3/ss3`:
+
+```sh
+sh scripts/check.sh
+sh scripts/pacific-hake-vignette.sh
+```
+
+The runner verifies the executable and input hashes, copies the five originals
+into separate SS3 run folders, and reuses completed runs. Inputs and evidence
+are under `.local/external/pacific-hake-2025/`. Set `RUSST_HAKE_DIR` to a fresh
+directory for a fresh run. The workflow uses the original `wtatage.ss`,
+`hake_data.ss`, `hake_control.ss`, `starter.ss` and `forecast.ss`.
+
+With r4ss 1.56.0 installed in the project-local report library, read SS3’s
+fitted report in a fresh R session.
+
+```{r}
+#| eval: false
+.libPaths(c(".local/r4ss-vignette-library", .libPaths()))
+ss <- r4ss::SS_output(".local/external/pacific-hake-2025/fit",
+                      covar = FALSE, forecast = FALSE,
+                      verbose = FALSE, printstats = FALSE)
+head(ss$timeseries)
+```
+
+This import returned 65 time-series records, including all 59 historical
+years. RuSSt’s component tables can be imported with `read.csv()`, including
+`hybrid-trajectory.csv`, `replay-summary.csv` and `index-observations.csv`.
