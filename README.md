@@ -121,10 +121,9 @@ Pope transitions through `fleet_step()`. Run `sh scripts/halibut-test.sh` with
 the authorized private source bundle present. This verifies population/removal
 components, not a full native assessment fit.
 
-[Matching-start halibut estimation](docs/HALIBUT-ESTIMATION.md) now verifies a
-native conditional two-q fit against SS3. Run `sh scripts/halibut-estimation.sh`;
-add `--full-ss3` to rerun the separate 559-parameter SS3 reference. This does not
-yet fit the complete halibut model in Rust.
+The earlier [matching-start halibut benchmark](docs/HALIBUT-ESTIMATION.md)
+verified a conditional two-q fit against SS3. The full native fit below
+extends that benchmark to all 559 active entries.
 
 [Fully native conditional fitting](docs/RUST-FITTING.md) now estimates all
 114 halibut catchability/block parameters, with normal priors, using a Rust
@@ -167,26 +166,46 @@ New R sessions started in this checkout use `.local/library` through the
 project-local `.Rprofile`. For an existing session, set `.libPaths` as in the
 example above before loading RuSSt; restart first if an older namespace is loaded.
 
-## Halibut worked vignette
+## Worked Pacific halibut and Pacific cod examples
 
-[The Quarto vignette](docs/halibut-vignette.qmd) runs the installed native fit,
-links equations to extracted Rust code, plots population/age predictions, and
-exports the optimum through a fixed-parameter SS3 report into r4ss. Run
-`sh scripts/halibut-vignette.sh`, then open
-`.local/reports/halibut-vignette.html`. It also produces a standard r4ss HTML
-plot gallery. The report reader is pinned in a separate local R library; recreate
-it with `sh scripts/prepare-vignette-r4ss.sh`. The existing input adapter uses
-r4ss 1.44.0 and the reporting stage explicitly switches to local 1.56.0; see the
-vignette for this temporary compatibility boundary. Original inputs and global
-R libraries are unchanged.
+The repository includes both Quarto sources, fit scripts, and aggregate benchmark
+tables. Each worked example requires its original assessment input bundle. Those
+bundles and the detailed rendered reports are kept locally under `.local`.
 
-## Pacific cod example
+From the repository root, install and check RuSSt with
+`sh scripts/check.sh`. Rendering also uses Quarto, r4ss 1.44.0 for the input
+adapters, and the pinned r4ss 1.56.0 report reader installed by
+`sh scripts/prepare-vignette-r4ss.sh`.
 
-[Pacific cod Quarto vignette](docs/pacific-cod-vignette.qmd) uses the laptop's
-`Downloads/ebspcod` inputs and executable. It exercises generalized native
-hybrid fishing, sparse composition projection and conditional additive-SD
-survey fitting, with 50-year executable comparisons and scoped timing tables.
-Run `sh scripts/pacific-cod-test.sh` then `sh scripts/pacific-cod-vignette.sh`;
-open `.local/reports/pacific-cod-vignette.html`. This is **conditional on supplied
-SS3 biology/recruitment**, not the original 178-entry cod fit in Rust.
-[Coverage and reproduction](docs/PACIFIC-COD.md) identify the remaining work.
+### Pacific halibut
+
+The vignette runs the supported 2019 coastwide-long fit with 559 active
+entries, shows the Rust calculations and predictions, and illustrates
+the r4ss report bridge. The staging script expects the nine files listed
+in the [input and reproduction guide](docs/PACIFIC-HALIBUT.md). [Quarto source](docs/halibut-vignette.qmd)
+
+```sh
+sh scripts/ss3-reference.sh  # stages the pinned macOS arm64 executable
+sh scripts/halibut-full-fit.sh --source "/path/to/coastwide long"
+sh scripts/halibut-vignette.sh
+```
+
+Open `.local/reports/halibut-vignette.html` for the rendered walkthrough.
+
+### Pacific cod
+
+The vignette runs the 178-entry native fit and shows its reverse-mode gradients,
+local parameter Hessian, and SS3 comparisons. The staged bundle includes the
+executable and the inputs listed in the [Pacific cod manifest](docs/pacific-cod-manifest.csv).
+[Quarto source](docs/pacific-cod-vignette.qmd)
+
+```sh
+sh scripts/pacific-cod-test.sh "/path/to/ebspcod"
+Rscript scripts/fit-pacific-cod.R --hessian
+Rscript scripts/compare-pacific-cod-fit.R
+sh scripts/pacific-cod-vignette.sh
+```
+
+Open `.local/reports/pacific-cod-vignette.html` for the rendered walkthrough.
+The vignette uses the committed aggregate timing tables. To rerun them, follow
+the [performance benchmark commands](docs/PACIFIC-COD-PERFORMANCE.md).
