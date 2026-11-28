@@ -1,10 +1,10 @@
 "method","batch","seconds","repetitions"
-"Native prediction + full objective, resident R",1,0.0182,20
-"Native value + reverse gradient, resident R",1,0.0647,10
-"Native prediction + full objective, fresh R",1,4.005,1
-"Native prediction + full objective, resident R",2,0.01795,20
-"Native value + reverse gradient, resident R",2,0.0614,10
-"Native prediction + full objective, fresh R",2,0.508,1
-"Native prediction + full objective, resident R",3,0.01935,20
-"Native value + reverse gradient, resident R",3,0.0598000000000001,10
-"Native prediction + full objective, fresh R",3,0.511000000000001,1
+"Native prediction + full objective, resident R",1,0.0095,20
+"Native value + reverse gradient, resident R",1,0.025,10
+"Native prediction + full objective, fresh R",1,0.506,1
+"Native prediction + full objective, resident R",2,0.00954999999999999,20
+"Native value + reverse gradient, resident R",2,0.0241,10
+"Native prediction + full objective, fresh R",2,0.494,1
+"Native prediction + full objective, resident R",3,0.01055,20
+"Native value + reverse gradient, resident R",3,0.0248,10
+"Native prediction + full objective, fresh R",3,0.495,1

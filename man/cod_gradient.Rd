@@ -4,7 +4,7 @@
 \alias{cod_gradient}
 \title{Reverse-mode derivatives of the supported Pacific cod objective}
 \usage{
-cod_gradient(model, parameters = model$start)
+cod_gradient(model, parameters = model$start, active_only = FALSE)
 }
 \arguments{
 \item{model}{Prepared input from [read_pacific_cod()].}
@@ -12,6 +12,10 @@ cod_gradient(model, parameters = model$start)
 \item{parameters}{The full 207-slot historical parameter vector. Defaults
 to original control starts; fixed values must be preserved and the main
 recruitment deviation vector must sum to zero.}
+
+\item{active_only}{Record derivatives only for entries with positive input
+phase. Fixed-slot derivatives are zero in this mode. The default preserves
+all unconstrained slot derivatives; native fitting uses active recording.}
 }
 \value{
 Value, unconstrained derivatives in canonical historical slot order,

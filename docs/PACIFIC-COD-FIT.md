@@ -1,5 +1,11 @@
 # Pacific cod native fit and automatic differentiation
 
+Current performance update: [PACIFIC-COD-PERFORMANCE.md](PACIFIC-COD-PERFORMANCE.md).
+The scientific model and optimizer below remain intact. Biology reuse and active
+recording reduce the paired full native median to 17.344 s versus SS3's 16.302 s.
+The 46-second results below document the earlier `6f49549` implementation.
+
+
 This supersedes the fixed-parameter `ce6402c` checkpoint for the supported
 1977–2026 Pacific cod configuration. Inputs and the supplied SS3 v3.30.26
 executable remain pinned by `pacific-cod-manifest.csv`; originals in Downloads
@@ -103,7 +109,7 @@ is 4.107e-7 and recruitment 8.601e-7. Annual catch biomass differences are below
 1.4e-8 in the input units. The detailed parameter and observation outputs remain
 under `.local/external/ebspcod`.
 
-## Timings and limits
+## Timings at 6f49549 and limits
 
 Three sequential fresh-process repetitions on an Apple M4 Max, 14 logical CPUs,
 36 GiB memory, using R 4.6.1 and Cargo/Rust 1.94.0:

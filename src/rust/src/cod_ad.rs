@@ -59,6 +59,12 @@ impl Biology {
     }
 }
 pub fn evaluate(mg: &[S], sel: &[S], dev: &[S], numbers: &[S]) -> Result<Biology, &'static str> {
+    evaluate_cached(mg, sel, dev, numbers, None)
+}
+// The cache is local to one population evaluation at exactly the same
+// parameters. Non-plus biology and length selection do not depend on numbers.
+// Reverse scalars retain their tape links when reused; no derivative is frozen.
+pub(crate) fn evaluate_cached(mg: &[S], sel: &[S], dev: &[S], numbers: &[S], cached: Option<&Biology>) -> Result<Biology, &'static str> {
     if mg.len()!=19||sel.len()!=16||dev.len()!=YEARS*3||numbers.len()!=YEARS*AGES||mg.iter().chain(sel).chain(dev).chain(numbers).any(|x|!x.is_finite())||numbers.iter().any(|x|*x<S::constant(0.0))||mg[13]!=S::constant(1.0)||mg[14]!=S::constant(0.5)||mg[16]!=S::constant(0.0)||mg[18]!=S::constant(0.0)||sel[15]!=S::constant(0.0)||mg[1]<=S::constant(1.0)||mg[1]>=S::constant(20.0)||mg[2]<=mg[1]||mg[3]<=S::constant(0.0)||mg[3]>=S::constant(1.0)||mg[4]<=S::constant(0.0)||mg[5]<=S::constant(0.0)||mg[6]<=S::constant(0.0)||mg[7]<=S::constant(0.0)||mg[8]<=S::constant(0.0)||mg[15]<S::constant(0.0)||mg[17]<S::constant(0.0)||sel[4]< -S::constant(999.0)||sel[5]< -S::constant(999.0)||sel[10]< -S::constant(999.0)||sel[11]< -S::constant(999.0) {return Err("cod biology parameters")}
     let lower=(0..LENGTHS).map(|j|if j==0 {S::constant(0.001)} else {S::constant(j as f64)-S::constant(0.5)}).collect::<Vec<_>>();
     let length=(0..LENGTHS).map(|j|if j==0 {S::constant(0.2505)} else {S::constant(j as f64)}).collect::<Vec<_>>();
@@ -97,6 +103,16 @@ pub fn evaluate(mg: &[S], sel: &[S], dev: &[S], numbers: &[S]) -> Result<Biology
         }
         let mut keys=vec![vec![vec![S::constant(0.0);LENGTHS];AGES];2];
         for t in 0..2 {for a in 0..AGES {
+            if let Some(cache) = cached {
+                if a + 1 < AGES {
+                    let at=y*AGES*2+t*AGES+a;
+                    out.mean[at]=cache.mean[at];out.sd[at]=cache.sd[at];
+                    keys[t][a].copy_from_slice(&cache.alk[at*LENGTHS..(at+1)*LENGTHS]);
+                    out.alk[at*LENGTHS..(at+1)*LENGTHS].copy_from_slice(&keys[t][a]);
+                    if t==0 {out.weight[y*AGES+a]=cache.weight[y*AGES+a];out.fecundity[y*AGES+a]=cache.fecundity[y*AGES+a];}
+                    continue;
+                }
+            }
             let age=S::constant(a as f64)+S::constant(t as f64)*S::constant(0.5);
             let mu=if age<=S::constant(1.5) {let cohort=if y>=a {birth[y-a]}else{mg[1]};S::constant(0.001)+(age/S::constant(1.5))*(cohort-S::constant(0.001))}
                 else if a==2 {curve(age,lmin,mg[2],k,mg[4])}
@@ -116,10 +132,19 @@ pub fn evaluate(mg: &[S], sel: &[S], dev: &[S], numbers: &[S]) -> Result<Biology
             let mut p=sel[f*6..f*6+6].to_vec();
             if f==0&&calendar<=1989 {p[0]=sel[12];p[2]=sel[13];}
             if f==1&&calendar>=1982 {p[2]+=dev[y*3+2]*sel[14];}
-            let selected=selection(&p,&length);
+            let selected=if let Some(cache)=cached {
+                cache.length_selection[(y*2+f)*LENGTHS..(y*2+f+1)*LENGTHS].to_vec()
+            }else{selection(&p,&length)};
             out.length_selection[(y*2+f)*LENGTHS..(y*2+f+1)*LENGTHS].copy_from_slice(&selected);
             for a in 0..AGES {
                 let at=(y*2+f)*AGES+a;
+                if let Some(cache)=cached {
+                    if a + 1 < AGES {
+                        out.age_selection[at]=cache.age_selection[at];
+                        out.selected_weight[at]=cache.selected_weight[at];
+                        continue;
+                    }
+                }
                 out.age_selection[at]=(0..LENGTHS).map(|b|keys[1][a][b]*selected[b]).sum();
                 out.selected_weight[at]=(0..LENGTHS).map(|b|keys[1][a][b]*selected[b]*wt[b]).sum();
             }
@@ -203,7 +228,7 @@ pub fn evaluate(mg:&[S],sel:&[S],dev:&[S],sr:&[S],rdev:&[S],catch:&[S],cfg:&[S])
     let mut adjusted=initial.clone();for a in 1..AGES{let j=14-a;adjusted[a]*=(rdev[j]-S::constant(0.5)*sr[2]*sr[2]*biases[j]).exp();}
     let mut result=None;
     for pass in 1..=51 {
-        let biology=super::biology::evaluate(mg,sel,dev,&guess)?;
+        let biology=super::biology::evaluate_cached(mg,sel,dev,&guess,Some(&first))?;
         let mut n=vec![S::constant(0.0);YEARS*AGES];let mut zz=n.clone();let mut dead=n.clone();let mut rates=vec![S::constant(0.0);YEARS];let mut biomass=rates.clone();let mut spawn=rates.clone();let mut recruitment=rates.clone();let mut state=adjusted.clone();
         for y in 0..YEARS {
             let b=dot(&state,&biology.fecundity[y*AGES..(y+1)*AGES]);spawn[y]=b;

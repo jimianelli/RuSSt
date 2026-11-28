@@ -47,7 +47,7 @@ pub unsafe extern "C" fn russt_cod_fit(n:*const i32,data:*const f64,p:*mut f64,l
    }
   }
   if active.contains(&58){let s=scale[58..108].iter().copied().fold(f64::INFINITY,f64::min);scale[58..108].fill(s);}
-  let(mut av,raw,_)=cod_gradient::gradient(data,p,controls)?;ngrad+=1;let mut g=tangent(raw,&active);let mut h=identity(k);let mut completed=0;let mut stopped=0.0;
+  let(mut av,raw,_)=cod_gradient::gradient_active(data,p,controls,&active)?;ngrad+=1;let mut g=tangent(raw,&active);let mut h=identity(k);let mut completed=0;let mut stopped=0.0;
   for iteration in 0..fit[0]as usize{
    // Interior sine-coordinate norm matches the reported ADMB gradient scale.
    let error=active.iter().map(|j|{let blocked=(p[*j]<=lo[*j]+1e-12&&g[*j]>0.0)||(p[*j]>=hi[*j]-1e-12&&g[*j]<0.0);if blocked{0.0}else{g[*j].abs()*std::f64::consts::FRAC_PI_2*((p[*j]-lo[*j])*(hi[*j]-p[*j])).max(0.0).sqrt()}}).fold(0.0,f64::max);
@@ -67,7 +67,7 @@ pub unsafe extern "C" fn russt_cod_fit(n:*const i32,data:*const f64,p:*mut f64,l
     if accepted.is_some(){break}if attempt==0{h=identity(k);for i in 0..k{direction[i]=-gg[i];}}
    }
    let(candidate,value)=match accepted{Some(x)=>x,None=>{stopped=-1.0;break}};
-   let(ngvalue,raw,_)=cod_gradient::gradient(data,&candidate,controls)?;ngrad+=1;
+   let(ngvalue,raw,_)=cod_gradient::gradient_active(data,&candidate,controls,&active)?;ngrad+=1;
    if (ngvalue-value).abs()>1e-7*(1.0+value.abs()){return Err("AD/scalar objective discrepancy")}
    let ng=tangent(raw,&active);
    let s=active.iter().map(|j|(candidate[*j]-p[*j])/scale[*j]).collect::<Vec<_>>();let y=active.iter().map(|j|(ng[*j]-g[*j])*scale[*j]).collect::<Vec<_>>();let sy=dot(&s,&y);
@@ -80,7 +80,7 @@ pub unsafe extern "C" fn russt_cod_fit(n:*const i32,data:*const f64,p:*mut f64,l
   v=av;previous_active=active.clone();previous_error=final_error;let at=6+(stage as usize-1)*6;out[at..at+6].copy_from_slice(&[stage as f64,k as f64,v,completed as f64,final_error,stopped]);
  }
  // Recompute diagnostics at the actual final accepted point.
- let active=(0..207).filter(|j|phase[*j]>0).collect::<Vec<_>>();let(_,g,_)=cod_gradient::gradient(data,p,controls)?;ngrad+=1;let g=tangent(g,&active);
+ let active=(0..207).filter(|j|phase[*j]>0).collect::<Vec<_>>();let(_,g,_)=cod_gradient::gradient_active(data,p,controls,&active)?;ngrad+=1;let g=tangent(g,&active);
  final_error=active.iter().map(|j|g[*j].abs()*std::f64::consts::FRAC_PI_2*((p[*j]-lo[*j])*(hi[*j]-p[*j])).max(0.0).sqrt()).fold(0.0,f64::max);
  out[..6].copy_from_slice(&[v,initial,total_iters as f64,nvalue as f64,ngrad as f64,final_error]);Ok::<(),&str>(())
  });*status=match run{Ok(Ok(()))=>0,Ok(Err(_))=>1,Err(_)=>2};

@@ -6,7 +6,9 @@
 #' @return Parameters, objective, convergence flag, gradient diagnostic, counts
 #'   and a phase table. A false convergence flag must not be treated as a fit.
 #' @details All optimization and derivatives run in Rust. Bounds and the main
-#'   recruitment zero-sum intersection are projected explicitly. The optimizer
+#'   recruitment zero-sum intersection are projected explicitly. Biology is reused
+#'   within each evaluation and only the current phase's active derivatives are
+#'   recorded; fixed parameters keep their supplied values. The optimizer
 #'   uses SS3's phase criteria (10 in phases 1--2, 1 before the final
 #'   phase, and the requested final tolerance). Its per-phase iteration budget
 #'   differs from ADMB's evaluation budgets. The optimizer

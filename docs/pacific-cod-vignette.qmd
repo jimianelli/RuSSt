@@ -1,6 +1,6 @@
 ---
 title: "Pacific cod in RuSSt"
-subtitle: "A full 178-entry native fit, automatic derivatives and matched SS3 timings"
+subtitle: "A full native fit, verified derivatives and reduced evaluation costs"
 format:
   html:
     toc: true
@@ -61,7 +61,7 @@ objective$components
 fit <- fit_pacific_cod(model)
 stopifnot(fit$converged)
 prediction <- cod_predict(model, fit$parameters)
-gradient <- cod_gradient(model, fit$parameters)
+gradient <- cod_gradient(model, fit$parameters, active_only = TRUE)
 ```
 
 
@@ -120,8 +120,10 @@ original RuSSt reverse-mode engine. An audited specialization is generated from
 the verified scalar cod kernels; `scripts/check.sh` checks that the generated
 source is current. The scalar evaluator and independent R checks remain in place.
 A single-node CDF primitive differentiates the actual polynomial and robust
-exponential used by the model. It reduces the tape from about 30.3 million to
-13.7 million nodes without changing the objective. At exactly zero, the CDF uses
+exponential used by the model. It initially reduced the tape from about 30.3 million to 13.7 million nodes.
+The current implementation also reuses unchanged biology, reducing the full-slot
+tape to about 4.0 million nodes. Active-only recording avoids differentiating
+fixed parameters during fitting; phase 1 now records about 0.96 million nodes. At exactly zero, the CDF uses
 the nonnegative branch derivative, matching ADMB's convention.
 
 ```{r}
@@ -265,37 +267,100 @@ for (kind in c('length', 'age')) {
 par(old)
 ```
 
-## Timing: full fits and individual evaluations
+## Why the first version was slower, and what changed
+
+The first Rust implementation recomputed all 50 years of growth, age-length keys,
+selection, weights and fecundity during every population-coupling pass. Most of
+those quantities are independent of annual numbers; only plus-group biology needs
+the changing age-13/14 abundances. Repeating the unchanged work created duplicate
+AD nodes. It also recorded derivatives for all 207 slots when early fitting phases
+had only 66 active entries. The roughly 0.5-second R startup cost was a small part
+of the earlier 46-second workflow.
+
+Rust now reuses unchanged biology **within each parameter evaluation**, retaining
+the reverse tape links. It still recalculates number-dependent plus-group biology.
+There is no cache across different parameter vectors, no freezing of fitted
+sensitivities, no supplied SS3 states and no loosened convergence criterion.
 
 ```{r}
-knitr::kable(read_evidence('full-fit-summary.csv'), digits=6)
-knitr::kable(read_evidence('full-fit-raw.csv'), digits=8)
-knitr::kable(read_evidence('full-fit-environment.csv'))
-knitr::kable(read_evidence('native-evaluation-summary.csv'), digits=6)
+#| results: asis
+rust('cod_biology.rs', '            if let Some(cache) = cached {',
+     '            let age=a as f64+t as f64*0.5;')
+```
+
+A separately installed package built at `6f49549` supplies the before-change
+reference. Seven points include starts, fitted points and seeded perturbations.
+Complete prediction and objective lists are bit-for-bit unchanged; differences
+in active gradients stay below $5\times10^{-10}$.
+
+```{r}
+equivalence <- read_evidence('cache-equivalence.csv')
+knitr::kable(equivalence[,c('point','objective_difference','prediction_max_absolute',
+  'active_gradient_max_absolute','baseline_nodes','cached_nodes','active_nodes')],digits=12)
+```
+
+The following gradient microbenchmarks use the same original start vector with
+each phase's activity mask. They measure individual evaluations, not complete fits.
+The old library records all slots; the new fitter records only active entries.
+
+```{r}
+previous <- read_evidence('gradient-profile-baseline.csv')
+current <- read_evidence('gradient-profile-cached.csv')
+knitr::kable(rbind(previous,current),digits=6)
 ```
 
 ```{r}
-#| fig-cap: "Three sequential fresh-process full-fit timings per implementation."
-#| fig-alt: "Rust through fresh R takes about 46 seconds; SS3 takes about 17 seconds."
-timing <- read_evidence('full-fit-summary.csv')
-raw <- read_evidence('full-fit-raw.csv')
-pos <- barplot(timing$median_seconds,names.arg=c('Rust through R','SS3'),
-               ylab='Full workflow seconds',col=c('steelblue','gray60'),ylim=c(0,55))
+#| fig-cap: "Gradient evaluation times at original starts with phase-specific activity masks."
+#| fig-alt: "Previous gradients take about 59 milliseconds; optimized gradients take 15 to 24 milliseconds depending on phase."
+plot(previous$phase,1000*previous$median_seconds,type='b',pch=1,lty=2,
+     ylim=c(0,65),xlab='Estimation phase',ylab='Gradient milliseconds')
+lines(current$phase,1000*current$median_seconds,type='b',pch=16,col='steelblue')
+legend('center',c('Previous native','Reused biology + active recording'),
+       pch=c(1,16),lty=c(2,1),col=c('black','steelblue'),bty='n',cex=.8)
+```
+
+## Full-fit timings and memory
+
+```{r}
+timing <- read_evidence('cache-fit-summary.csv')
+timing$median_peak_MiB <- timing$median_maximum_rss_bytes/1024^2
+knitr::kable(timing[,setdiff(names(timing),'median_maximum_rss_bytes')],digits=3)
+raw <- read_evidence('cache-fit-raw.csv')
+knitr::kable(raw[,c('repetition','implementation','elapsed_seconds','fit_seconds',
+  'native_iterations','gradient_evaluations')],digits=3)
+knitr::kable(read_evidence('full-fit-environment.csv'))
+knitr::kable(read_evidence('native-evaluation-summary.csv'),digits=6)
+```
+
+```{r}
+#| fig-cap: "Three sequential fresh-process full fits per implementation, from matched original starts."
+#| fig-alt: "Median times are about 46 seconds for the previous Rust version, 17 seconds for optimized Rust and 16 seconds for SS3."
+pos <- barplot(timing$median_seconds,names.arg=c('Previous native','Cached native','SS3'),
+               ylab='Full workflow seconds',col=c('gray70','steelblue','gray40'),ylim=c(0,55))
 for(i in seq_len(nrow(timing))) {
   z <- raw$elapsed_seconds[raw$implementation==timing$implementation[i]]
   points(rep(pos[i],length(z)),z,pch=16)
 }
 ```
 
-Median fresh-process time is **46.58 seconds for Rust through R and 16.607 seconds
-for SS3**: Rust currently takes about **2.80 times as long**. Both complete the
-historical fit from original starts and satisfy the final gradient criterion.
-This is a measured workflow comparison, not a general Rust-versus-ADMB language
-claim. Rust includes R startup, input preparation and RDS saving; SS3 includes
-its standard reports, benchmarks and forecasts. Neither requests a Hessian.
-The native-only fit portion and all repetitions are retained in the raw table.
-The earlier 0.020-second population/objective evaluation is not a full-fit time.
-The reverse tape and repeated growth/population passes are performance targets.
+Median fresh-process time fell from **45.746 seconds to 17.344 seconds**, a
+**2.64-fold speedup**. SS3 took **16.302 seconds**, so the current native workflow
+takes **1.064 times as long** (about 6.4% longer). All nine fits converge. Both
+native versions use exactly 500 iterations and 507 gradient evaluations in each
+repetition. The improvement comes from cheaper evaluation, not a different fit
+or a relaxed stopping rule.
+
+Median peak resident memory fell from about **841 MB to 478 MB** (43% lower);
+SS3 used about 247 MB. The table uses MiB rather than decimal MB. These figures
+come from `/usr/bin/time -l` around fresh processes, not allocation estimates.
+
+The benchmark alternates old native, optimized native and SS3 in fresh output
+directories. Rust includes R startup, input preparation and RDS saving; SS3
+includes its standard reports, benchmarks and forecasts. Neither requests a
+Hessian. This is a measured workflow comparison, not a language speed claim.
+The native optimizer still differs from ADMB in its line search, projections,
+curvature probes and evaluation budgets. The repeated plus-group coupling and
+remaining scalar tape work are further performance targets.
 
 ## Source size and scope
 
@@ -342,13 +407,17 @@ quantities; they should not be presented as native forecasts or uncertainty.
 
 Run `sh scripts/check.sh`, then `sh scripts/pacific-cod-test.sh` for the earlier
 fixed-point checks. Run `Rscript scripts/check-pacific-cod-gradient.R`,
-`Rscript scripts/benchmark-pacific-cod-fit.R 3`, and
+`Rscript scripts/benchmark-pacific-cod-cache.R 3`, and
 `Rscript scripts/compare-pacific-cod-fit.R` to reproduce the gradient, fit and
 timing evidence. `Rscript scripts/fit-pacific-cod.R` runs one installed native fit.
+For the paired benchmark, first run `sh scripts/prepare-pacific-cod-performance-baseline.sh`
+and `Rscript scripts/prepare-pacific-cod-performance-points.R`; see
+`docs/PACIFIC-COD-PERFORMANCE.md` for the complete reproduction sequence.
 `sh scripts/pacific-cod-vignette.sh` renders this HTML. Inputs, parameter tables,
 executables, detailed outputs and rendered HTML remain private under `.local`.
 
-Next priorities are reducing the AD tape and repeated biology work, adding native
-Hessian/uncertainty support, and expanding guarded input configurations. A direct
+Next priorities are native Hessian/uncertainty support, direct reporting and
+expanding guarded input configurations. A single causal pass for the remaining
+plus-group coupling and further AD tuning are additional performance work. A direct
 native r4ss report writer remains separate work. This checkpoint stays local for
 review; it has not been pushed.

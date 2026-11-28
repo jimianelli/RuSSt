@@ -11,9 +11,13 @@ ADMB's tiny algorithmic boundary derivative is identified separately.
 
 Native and SS3 fitted objectives differ by 2.01e-11; the largest parameter
 difference is 3.15e-6. All three native fits satisfy the input gradient criterion.
-Fresh-process medians are 46.580 s native through R versus 16.607 s SS3: the
-current Rust workflow takes 2.80 times as long. Report/forecast overhead and
-optimizer budget differences are documented, not hidden in a language claim.
+Reusing unchanged biology and recording only active derivatives reduces the
+fresh-process native median from 45.746 s to 17.344 s in paired three-run tests;
+SS3 takes 16.302 s. Native fitting is now 2.64 times faster than its previous
+version and about 6.4% slower than SS3. Median peak memory falls 43%. Report,
+startup and optimizer-budget differences remain explicit in this comparison.
+See [PACIFIC-COD-PERFORMANCE.md](docs/PACIFIC-COD-PERFORMANCE.md) for the cache,
+derivative-equivalence and timing evidence.
 
 Run `Rscript scripts/fit-pacific-cod.R`, or call `fit_pacific_cod(model)` in R.
 The full-fit r4ss bridge works but still invokes SS3 to write reports; it is

@@ -33,7 +33,7 @@ pub fn evaluate(mg:&[f64],sel:&[f64],dev:&[f64],sr:&[f64],rdev:&[f64],catch:&[f6
     let mut adjusted=initial.clone();for a in 1..AGES{let j=14-a;adjusted[a]*=(rdev[j]-0.5*sr[2]*sr[2]*biases[j]).exp();}
     let mut result=None;
     for pass in 1..=51 {
-        let biology=cod_biology::evaluate(mg,sel,dev,&guess)?;
+        let biology=cod_biology::evaluate_cached(mg,sel,dev,&guess,Some(&first))?;
         let mut n=vec![0.0;YEARS*AGES];let mut zz=n.clone();let mut dead=n.clone();let mut rates=vec![0.0;YEARS];let mut biomass=rates.clone();let mut spawn=rates.clone();let mut recruitment=rates.clone();let mut state=adjusted.clone();
         for y in 0..YEARS {
             let b=dot(&state,&biology.fecundity[y*AGES..(y+1)*AGES]);spawn[y]=b;

@@ -1,0 +1,4 @@
+"implementation","repetitions","median_seconds","minimum_seconds","maximum_seconds","median_maximum_rss_bytes"
+"Baseline native (6f49549)",3,45.746,44.492,46.213,840908800
+"Cached native",3,17.344,17.108,17.578,477904896
+"SS3 executable",3,16.302,16.121,16.457,247169024

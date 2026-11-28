@@ -55,7 +55,9 @@ This fixed-parameter configuration-specific model uses no report-
   generated population, recruitment, growth or selection kernels. Native
   Richards growth and hybrid fishing are coupled causally; an internal
   iteration settles that coupling from zero future states, with a checked
-  51-pass limit. January spawning precedes same-year age-zero settlement.
+  51-pass limit. Each evaluation reuses its number-independent biology while
+  recomputing plus-group biology; cached reverse values retain derivatives.
+  January spawning precedes same-year age-zero settlement.
   BH uses the virgin reference and an explicit 0.1 spawning stabilizer.
   Initial fished equilibrium excludes steepness feedback and uses the 1976
   regime block, followed by early cohort deviations and bias adjustments.

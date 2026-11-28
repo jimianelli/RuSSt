@@ -1,5 +1,7 @@
 # RuSSt 0.0.1
 
+* `cod_gradient()` adds optional active-only recording while preserving the default full-slot derivatives. Pacific cod fitting reuses number-independent biology within each evaluation and records only each phase's active derivatives, with unchanged objective values and verified gradients.
+
 * `cod_gradient()` and `fit_pacific_cod()` add integrated reverse-mode derivatives and native phased fitting of the supported Pacific cod historical model, including all 178 original active entries. Matched-start SS3 comparisons, repeated full-fit timings and a full-fit SS3-assisted r4ss bridge are reproducible; native forecasts and uncertainty remain unsupported.
 
 * Added standalone guarded Pacific cod biology, population, original-input reader and complete fixed-parameter historical objective. All used compositions and three full objective points are checked against the supplied pinned SS3 executable. Native full cod estimation and AD remain pending.

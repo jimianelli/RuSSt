@@ -61,6 +61,12 @@ impl Biology {
     }
 }
 pub fn evaluate(mg: &[f64], sel: &[f64], dev: &[f64], numbers: &[f64]) -> Result<Biology, &'static str> {
+    evaluate_cached(mg, sel, dev, numbers, None)
+}
+// The cache is local to one population evaluation at exactly the same
+// parameters. Non-plus biology and length selection do not depend on numbers.
+// Reverse scalars retain their tape links when reused; no derivative is frozen.
+pub(crate) fn evaluate_cached(mg: &[f64], sel: &[f64], dev: &[f64], numbers: &[f64], cached: Option<&Biology>) -> Result<Biology, &'static str> {
     if mg.len()!=19||sel.len()!=16||dev.len()!=YEARS*3||numbers.len()!=YEARS*AGES||mg.iter().chain(sel).chain(dev).chain(numbers).any(|x|!x.is_finite())||numbers.iter().any(|x|*x<0.0)||mg[13]!=1.0||mg[14]!=0.5||mg[16]!=0.0||mg[18]!=0.0||sel[15]!=0.0||mg[1]<=1.0||mg[1]>=20.0||mg[2]<=mg[1]||mg[3]<=0.0||mg[3]>=1.0||mg[4]<=0.0||mg[5]<=0.0||mg[6]<=0.0||mg[7]<=0.0||mg[8]<=0.0||mg[15]<0.0||mg[17]<0.0||sel[4]< -999.0||sel[5]< -999.0||sel[10]< -999.0||sel[11]< -999.0 {return Err("cod biology parameters")}
     let lower=(0..LENGTHS).map(|j|if j==0 {0.001} else {j as f64-0.5}).collect::<Vec<_>>();
     let length=(0..LENGTHS).map(|j|if j==0 {0.2505} else {j as f64}).collect::<Vec<_>>();
@@ -99,6 +105,16 @@ pub fn evaluate(mg: &[f64], sel: &[f64], dev: &[f64], numbers: &[f64]) -> Result
         }
         let mut keys=vec![vec![vec![0.0;LENGTHS];AGES];2];
         for t in 0..2 {for a in 0..AGES {
+            if let Some(cache) = cached {
+                if a + 1 < AGES {
+                    let at=y*AGES*2+t*AGES+a;
+                    out.mean[at]=cache.mean[at];out.sd[at]=cache.sd[at];
+                    keys[t][a].copy_from_slice(&cache.alk[at*LENGTHS..(at+1)*LENGTHS]);
+                    out.alk[at*LENGTHS..(at+1)*LENGTHS].copy_from_slice(&keys[t][a]);
+                    if t==0 {out.weight[y*AGES+a]=cache.weight[y*AGES+a];out.fecundity[y*AGES+a]=cache.fecundity[y*AGES+a];}
+                    continue;
+                }
+            }
             let age=a as f64+t as f64*0.5;
             let mu=if age<=1.5 {let cohort=if y>=a {birth[y-a]}else{mg[1]};0.001+(age/1.5)*(cohort-0.001)}
                 else if a==2 {curve(age,lmin,mg[2],k,mg[4])}
@@ -118,10 +134,19 @@ pub fn evaluate(mg: &[f64], sel: &[f64], dev: &[f64], numbers: &[f64]) -> Result
             let mut p=sel[f*6..f*6+6].to_vec();
             if f==0&&calendar<=1989 {p[0]=sel[12];p[2]=sel[13];}
             if f==1&&calendar>=1982 {p[2]+=dev[y*3+2]*sel[14];}
-            let selected=selection(&p,&length);
+            let selected=if let Some(cache)=cached {
+                cache.length_selection[(y*2+f)*LENGTHS..(y*2+f+1)*LENGTHS].to_vec()
+            }else{selection(&p,&length)};
             out.length_selection[(y*2+f)*LENGTHS..(y*2+f+1)*LENGTHS].copy_from_slice(&selected);
             for a in 0..AGES {
                 let at=(y*2+f)*AGES+a;
+                if let Some(cache)=cached {
+                    if a + 1 < AGES {
+                        out.age_selection[at]=cache.age_selection[at];
+                        out.selected_weight[at]=cache.selected_weight[at];
+                        continue;
+                    }
+                }
                 out.age_selection[at]=(0..LENGTHS).map(|b|keys[1][a][b]*selected[b]).sum();
                 out.selected_weight[at]=(0..LENGTHS).map(|b|keys[1][a][b]*selected[b]*wt[b]).sum();
             }
@@ -144,6 +169,17 @@ pub unsafe extern "C" fn russt_cod_biology(mg:*const f64,sel:*const f64,dev:*con
 }
 #[cfg(test)]mod tests{use super::*;
     #[test]fn richards_reduces_to_von_bert(){let x=curve(5.0,10.,100.,0.2,1.0);assert!((x-(100.0-90.0*(-0.2_f64*3.5).exp())).abs()<1e-12);}
+    #[test]fn cached_biology_keeps_number_dependent_plus_size(){
+        let mg=[0.3,10.0,100.0,0.2,1.0,0.2,0.06,1e-5,3.0,50.0,-0.2,1.0,0.0,1.0,0.5,0.3,0.0,0.08,0.0];
+        let sel=[60.0,5.0,4.0,6.0,-999.0,5.0,20.0,5.0,3.0,6.0,-10.0,5.0,55.0,4.5,0.3,0.0];
+        let dev=vec![0.1;150];let mut n=vec![0.0;YEARS*AGES];
+        let cache=evaluate(&mg,&sel,&dev,&n).unwrap();
+        for y in 23..YEARS{n[y*AGES+13]=10.0+y as f64;n[y*AGES+14]=1500.0-y as f64;}
+        let expected=evaluate(&mg,&sel,&dev,&n).unwrap();
+        let actual=evaluate_cached(&mg,&sel,&dev,&n,Some(&cache)).unwrap();
+        assert!(actual.mean.iter().zip(&cache.mean).map(|(a,b)|(a-b).abs()).fold(0.0,f64::max)>1e-4);
+        assert_eq!(actual.flattened(),expected.flattened());
+    }
     #[test]fn cdf_and_mass(){assert!((cdf(0.0)-0.5).abs()<1e-8);let p=key(10.,2.,&[0.001,5.,10.,15.]);assert!((p.iter().sum::<f64>()-1.0).abs()<1e-14);assert!(p.iter().all(|v|*v>=0.0));}
 }
 /// # Safety

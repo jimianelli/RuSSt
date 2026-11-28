@@ -28,3 +28,16 @@ test_that('native cod fitting recovers an independently calculated conditional q
   expect_equal(fit$value,cod_objective(m,fit$parameters)$value,tolerance=1e-11)
   expect_equal(fit$parameters[-27],m$start[-27])
 })
+
+
+test_that('active recording preserves feasible gradients and excludes fixed slots', {
+  m <- objective_input()$model
+  m$phase[] <- -1L
+  m$phase[c(20,25,27,28,45:108)] <- 1L
+  full <- cod_gradient(m)
+  active <- cod_gradient(m, active_only=TRUE)
+  expect_equal(active$value, full$value, tolerance=1e-13)
+  expect_equal(active$gradient, full$gradient, tolerance=1e-10)
+  expect_equal(unname(active$unconstrained_gradient[m$phase<=0]),rep(0,sum(m$phase<=0)))
+  expect_lt(active$nodes, full$nodes)
+})
