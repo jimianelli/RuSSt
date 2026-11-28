@@ -1,0 +1,4 @@
+"relative_step","directions","gradient_evaluations","max_scaled_asymmetry","min_eigenvalue","max_scaled_hessian_difference","max_relative_se_difference","independent_direction_max_scaled_error"
+1e-05,177,354,2.79317672351739e-07,0.032317899225596,0,0,1.4821740903568e-05
+3e-06,177,354,6.58068646924625e-08,0.0323178184218827,2.39945642959223e-07,1.73444887485719e-05,NA
+3e-05,177,354,2.51392705328321e-06,0.0323186176279646,2.10932622627914e-06,0.000155095469512867,NA

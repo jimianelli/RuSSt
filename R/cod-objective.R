@@ -147,9 +147,9 @@ read_pacific_cod <- function(path) {
 #'   selection soft boundaries. Forecast-only parameters and calculations are
 #'   excluded. Use [cod_gradient()] and [fit_pacific_cod()] for native
 #'   derivatives and fitting. The objective excludes ADMB's tiny optimizer
-#'   boundary barrier, which contributes to its printed gradients. No covariance
-#'   or uncertainty calculation is exposed. Annual and halibut gradients do not
-#'   apply to this model.
+#'   boundary barrier, which contributes to its printed gradients. Call
+#'   [cod_hessian()] for local curvature in the feasible parameter directions.
+#'   Annual and halibut gradients use different model structures.
 #' @export
 cod_objective <- function(model, parameters = model$start) {
   p <- .checked_cod_parameters(model, parameters)

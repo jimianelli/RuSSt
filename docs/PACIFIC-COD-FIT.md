@@ -1,5 +1,9 @@
 # Pacific cod native fit and automatic differentiation
 
+Current RuSSt also exposes the historical parameter Hessian and covariance via
+`cod_hessian()`. The timing benchmark compares fit-only and default SS3
+Hessian workflows. [Pacific cod performance](PACIFIC-COD-PERFORMANCE.md)
+
 The current parallel probes and fused compositions bring the paired full native
 median to 4.991 s versus SS3's 17.010 s. The 46-second results below document the
 earlier `6f49549` build. [Pacific cod performance](PACIFIC-COD-PERFORMANCE.md)
@@ -182,6 +186,5 @@ API topics are indexed. Optional air/rustfmt are absent; no tools were installed
 Package staging now respects `.Rbuildignore` before copying, avoiding unnecessary
 reads of cloud-backed documentation/scripts and matching build exclusions.
 
-This checkpoint is local for review. Remaining work: performance, native
-Hessian/uncertainty, a direct native r4ss report writer, forecasts and additional
-input configurations. No broad SS3 parity or full SS3 replacement is claimed.
+This checkpoint is local for review. Remaining work includes native derived-quantity uncertainty, a direct native r4ss
+report writer, forecasts and additional input configurations. No broad SS3 parity or full SS3 replacement is claimed.

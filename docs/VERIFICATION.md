@@ -18,13 +18,15 @@ take 500 optimizer iterations and 507 gradient evaluations.
 [Pacific cod performance](PACIFIC-COD-PERFORMANCE.md)
 
 Run `Rscript scripts/fit-pacific-cod.R`, or call `fit_pacific_cod(model)` in R.
-The full-fit r4ss bridge works but still invokes SS3 to write reports; it is
-not a native Report.sso writer or native uncertainty/forecast implementation.
+Call `cod_hessian(model, fit$parameters)` for local historical parameter
+covariance in the 177 independent directions. The r4ss bridge invokes SS3
+to write compatible fixed-point reports. The separate SS3 Hessian run
+also computes uncertainty for eight derived quantities.
 The private rendered vignette is `.local/reports/pacific-cod-vignette.html`.
 See [PACIFIC-COD-FIT.md](PACIFIC-COD-FIT.md) for assumptions, equations, gradient
 checks, fit/timing evidence, reproducible commands and remaining limits.
 
-Current installed-package validation: **24 Rust tests and 691 R expectations**,
+Current installed-package validation: **24 Rust tests and 699 R expectations**,
 zero failures/warnings/skips. Package check: zero errors/notes, one existing
 Rust-runtime symbol warning. Independent R model/component checks are retained.
 Gradient evidence covers all 178 entries at three executable points, with the
@@ -35,6 +37,11 @@ identical for each projection implementation. At seven fixed points the fused
 objective and predictions agree bit for bit with the previous build. The largest
 absolute active-gradient discrepancy is 2.91e-11. The independent R and
 executable objective and gradient checks cover the optimized evaluator.
+The native Hessian is positive definite in 177 feasible directions. Tests
+check analytic survey curvature, an independent scalar recruitment direction,
+step sensitivity and standard errors against SS3’s covariance projected into
+the same directions. Fit-only and Hessian workflow times each have three
+fresh-process repetitions.
 The full-fit r4ss bridge imports 67 rows and checks all exported parameters.
 The Quarto document renders with equations, visible source, fit/gradient/timing
 tables and plots. See PACIFIC-COD-FIT.md for exact command scopes and limits.

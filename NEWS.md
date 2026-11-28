@@ -1,5 +1,7 @@
 # RuSSt 0.0.1
 
+* `cod_hessian()` uses centered differences of native Rust gradients in the independent Pacific cod parameter directions. For positive definite curvature it returns local covariance and parameter standard errors. The benchmark separates fit-only timing, Hessian timing and SS3 derived-quantity work.
+
 * `fit_pacific_cod()` adds configurable Rust workers for phase-start curvature probes. Fused length and age composition projections reduce reverse-mode tape work and preserve the scalar bin predictions.
 
 * Pacific cod fitting advances growth and population in one annual pass. Fused age–length bin derivatives reduce reverse-tape work while retaining the normal CDF and checked historical objective.

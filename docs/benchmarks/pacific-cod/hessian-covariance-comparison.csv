@@ -1,0 +1,12 @@
+"metric","value"
+"SS3_active_slots",178
+"native_independent_directions",177
+"max_scaled_point_difference",1.18262778106648e-06
+"binary_vs_printed_SS3_SD_max_relative_error",3.29996054593273e-05
+"binary_vs_printed_SS3_correlation_max_abs_error",5.04017150348979e-05
+"raw_SS3_main_dev_sum_variance",0.124999999996872
+"native_vs_reported_SS3_SD_max_relative_error",0.004401356250604
+"native_vs_projected_SS3_SD_max_relative_error",1.8960551927294e-05
+"native_vs_projected_main_dev_SD_max_relative_error",9.5339750882939e-07
+"native_vs_projected_other_SD_max_relative_error",1.8960551927294e-05
+"tangent_covariance_max_scaled_difference",3.79207443519653e-05

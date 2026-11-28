@@ -363,6 +363,27 @@ knitr::kable(read_evidence('composition-equivalence.csv'), digits=12)
 
 ## Full-fit time and memory
 
+The paired timings below use the current 178-entry fit. The Hessian mode
+adds local historical parameter covariance. RuSSt takes two native reverse
+gradients per feasible direction. SS3's default run includes its 178-coordinate
+Hessian, parameter covariance, and derivatives of eight derived quantities.
+
+```{r}
+hessian_timing <- read_evidence('hessian-timing-summary.csv')
+knitr::kable(hessian_timing[, c('mode', 'implementation', 'repetitions',
+  'median_wall_seconds', 'min_wall_seconds', 'max_wall_seconds',
+  'median_hessian_seconds', 'median_derived_seconds', 'dimension')], digits = 3,
+  col.names = c('Mode','Workflow','Runs','Median wall (s)','Min (s)','Max (s)',
+    'Hessian stage (s)','SS3 derived stage (s)','Hessian dimension'))
+```
+
+RuSSt's Hessian stage includes inversion and historical parameter standard
+errors. SS3 reports its Hessian and derived derivative stages separately.
+Inversion, standard errors, benchmarks and forecasts are included in SS3
+wall time. Both modes start from the original input parameters.
+
+### Fit-only performance by change
+
 ```{r}
 timing <- read_evidence('composition-fit-summary.csv')
 order <- c('Previous RuSSt','Parallel probes','Fused composition','Both changes','SS3 executable')
@@ -398,6 +419,42 @@ active entries. Each four-worker fit matches its serial counterpart exactly.
 Native wall time includes R startup, input preparation and RDS saving.
 SS3 wall time includes its standard reports, benchmarks and forecasts.
 The timings exclude Hessian calculations.
+
+## Hessian and local parameter uncertainty
+
+```{r}
+#| eval: false
+fit <- fit_pacific_cod(model)
+stopifnot(fit$converged)
+curvature <- cod_hessian(model, fit$parameters)
+curvature$hessian
+curvature$standard_errors
+```
+
+The Rust calculation differences reverse gradients along the columns of an
+orthonormal basis $B$. Fixed slots stay fixed and recruitment contrasts sum
+to zero. In direction $b_j$, column $j$ is estimated as
+
+$$
+\frac{B^\top [\nabla L(p+h_j b_j)-\nabla L(p-h_j b_j)]}{2h_j}.
+$$
+
+The step $h_j$ stays inside the parameter bounds. RuSSt symmetrizes the
+matrix and uses Cholesky factorization to compute local parameter covariance
+when the Hessian is positive definite. The fitted-point checks vary the
+step and use independent scalar second differences.
+
+```{r}
+knitr::kable(read_evidence('hessian-step-checks.csv'), digits = 10)
+knitr::kable(read_evidence('hessian-covariance-comparison.csv'), digits = 10)
+```
+
+The pinned ADMB Hessian is in bounded optimizer coordinates. Its stored
+local scales convert the inverse Hessian to physical parameter covariance.
+Projection into the same feasible basis removes the redundant mean of the
+50 main recruitment deviations. This gives a comparison of historical
+parameter uncertainty. SS3's additional derived quantities are timed
+above and reported separately.
 
 ## Source size and scope
 
@@ -450,6 +507,10 @@ comparison, run `sh scripts/prepare-pacific-cod-performance-baseline.sh composit
 `Rscript scripts/benchmark-pacific-cod-cache.R 3 composition 4`.
 See `docs/PACIFIC-COD-PERFORMANCE.md` for the verification sequence.
 
-Run `Rscript scripts/fit-pacific-cod.R` for one native fit and
-`sh scripts/pacific-cod-vignette.sh` to render this HTML. The private executable,
-inputs, detailed outputs and rendered HTML are stored under `.local`.
+Run `Rscript scripts/fit-pacific-cod.R` for one native fit and add
+`--hessian` for local parameter uncertainty. Run
+`Rscript scripts/benchmark-pacific-cod-hessian.R 3` for the paired modes.
+`Rscript scripts/check-pacific-cod-hessian.R` checks step sensitivity and
+independent scalar directions.
+Run `sh scripts/pacific-cod-vignette.sh` to render this HTML. Private inputs,
+executables, detailed outputs and rendered HTML are stored under `.local`.

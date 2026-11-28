@@ -1,5 +1,55 @@
 # Pacific cod evaluation and AD performance
 
+## Matched fit and Hessian workflows
+
+The paired timing script runs RuSSt and SS3 from fresh processes with the
+original starts. Each program runs with and without its Hessian. RuSSt's
+Hessian stage includes local parameter covariance and standard errors.
+SS3's default workflow includes additional derivatives and standard errors
+for eight derived quantities, as well as its usual reports, benchmarks
+and forecasts. Its log distinguishes the Hessian from those derived
+derivatives. The wall-time comparison covers the full workflows as timed.
+
+| Workflow | Fit only, median wall (s) | With Hessian, median wall (s) | Hessian stage (s) | Derived derivatives (s) |
+|---|---:|---:|---:|---:|
+| RuSSt | 5.202 | 6.053 | 0.805 | — |
+| SS3 | 17.151 | 48.059 | 16 | 15 |
+
+Each cell summarizes three fresh-process repetitions. The Hessian-mode
+wall-time ranges were 5.893–6.092 s for RuSSt and 48.002–48.661 s for SS3.
+SS3's stage times come from its rounded log output. RuSSt used a median
+465 MiB of peak resident memory with the Hessian, versus 436 MiB for SS3.
+
+`cod_hessian(model, fit$parameters)` uses centered differences of the native
+reverse gradients, with two gradient evaluations in each of 177 feasible
+directions. An orthonormal basis leaves fixed coefficients unchanged and
+enforces zero-sum main recruitment deviations. Column step sizes respect
+the parameter bounds. Four Rust workers are used by default. The returned
+matrix is symmetrized and Cholesky factorization provides local covariance
+when the curvature is positive definite.
+
+ADMB stores its 178-coordinate Hessian and scales in `admodel.hes`. The
+comparison script transforms its inverse to physical coordinates and verifies
+it against the printed parameter covariance information. The unconstrained
+physical covariance includes the redundant main recruitment mean, with
+variance of the sum equal to 0.125 in this case. We project both axes of that
+covariance onto the same feasible basis. This isolates the independent
+historical parameter directions. Across the 178 active parameter slots,
+the largest relative standard-error difference after projection was about
+1.9e-5. The source for the mean penalty and centering is in [ADMB's bounded deviation implementation](https://github.com/admb-project/admb/blob/admb-13.2/src/nh99/model5.cpp#L7-L25).
+
+```sh
+sh scripts/check.sh
+Rscript scripts/fit-pacific-cod.R --hessian
+Rscript scripts/check-pacific-cod-hessian.R
+Rscript scripts/benchmark-pacific-cod-hessian.R 3
+Rscript scripts/compare-pacific-cod-hessian.R "$(cat .local/external/ebspcod/timed-ss3-hessian-run.txt)"
+sh scripts/pacific-cod-vignette.sh
+```
+
+The detailed matrices and estimates stay with the private runs. The repository
+retains the timing CSVs and aggregate numerical checks.
+
 ## Parallel curvature probes and fused composition projections
 
 `fit_pacific_cod(..., curvature_threads = 4L)` distributes phase-start
@@ -45,7 +95,7 @@ worker and both changes with four. Each four-worker run matches its serial
 counterpart on parameters, objective, phase table and evaluation counts.
 Elapsed times include the same fresh R process, input read and output saving
 for each native build. SS3 performs its built-in reports and forecasts.
-All workflows exclude Hessians.
+The fit-only ablation below excludes Hessians.
 
 ```sh
 sh scripts/check.sh

@@ -18,8 +18,12 @@ take 500 optimizer iterations and 507 gradient evaluations.
 [Pacific cod performance](docs/PACIFIC-COD-PERFORMANCE.md)
 
 Run `Rscript scripts/fit-pacific-cod.R`, or call `fit_pacific_cod(model)` in R.
-The full-fit r4ss bridge works but still invokes SS3 to write reports; it is
-not a native Report.sso writer or native uncertainty/forecast implementation.
+Call `cod_hessian(model, fit$parameters)` for local historical parameter
+covariance in the 177 independent directions. Median workflow time with the
+Hessian is 6.053 s for RuSSt and 48.059 s for SS3, including SS3’s derived
+quantity calculations. The r4ss bridge invokes SS3
+to write compatible fixed-point reports. The separate SS3 Hessian run
+also computes uncertainty for eight derived quantities.
 The private rendered vignette is `.local/reports/pacific-cod-vignette.html`.
 See [PACIFIC-COD-FIT.md](docs/PACIFIC-COD-FIT.md) for assumptions, equations, gradient
 checks, fit/timing evidence, reproducible commands and remaining limits.

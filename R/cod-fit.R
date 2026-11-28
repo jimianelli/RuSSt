@@ -20,7 +20,8 @@
 #'   scaling. It differs from ADMB's optimizer; its gradient diagnostic uses the
 #'   interior sine-bound scale for comparison, excluding ADMB's tiny algorithmic
 #'   boundary barrier. The fit minimizes the reported historical objective.
-#'   No uncertainty is calculated.
+#'   Call [cod_hessian()] with the fitted parameters for local curvature and
+#'   parameter uncertainty.
 #' @export
 fit_pacific_cod <- function(model, parameters = model$start,
                             max_iterations = 1000L, tolerance = 1e-4,

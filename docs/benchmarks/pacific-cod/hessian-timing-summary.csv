@@ -1,0 +1,5 @@
+"implementation","mode","repetitions","median_wall_seconds","min_wall_seconds","max_wall_seconds","median_fit_seconds","median_hessian_seconds","median_derived_seconds","median_peak_mib","dimension"
+"RuSSt","fit only",3,5.202,5.04899999999998,5.252,4.505,NA,NA,278.875,NA
+"SS3","fit only",3,17.151,17.133,17.341,17,NA,NA,235.65625,NA
+"RuSSt","with Hessian",3,6.053,5.893,6.092,4.522,0.805000000000001,NA,465.234375,177
+"SS3","with Hessian",3,48.059,48.002,48.661,17,16,15,436.171875,178

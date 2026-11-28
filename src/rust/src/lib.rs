@@ -478,3 +478,5 @@ mod cod_ad;
 mod cod_gradient;
 
 mod cod_fit;
+
+mod cod_hessian;

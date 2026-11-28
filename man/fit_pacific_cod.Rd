@@ -50,5 +50,6 @@ All optimization and derivatives run in Rust. Bounds and the main
   scaling. It differs from ADMB's optimizer; its gradient diagnostic uses the
   interior sine-bound scale for comparison, excluding ADMB's tiny algorithmic
   boundary barrier. The fit minimizes the reported historical objective.
-  No uncertainty is calculated.
+  Call [cod_hessian()] with the fitted parameters for local curvature and
+  parameter uncertainty.
 }
