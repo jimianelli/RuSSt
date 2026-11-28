@@ -80,19 +80,73 @@ macro_rules! borrowed {($trait:ident,$method:ident)=>{
  impl $trait<&Reverse> for &Reverse {type Output=Reverse;fn $method(self,b:&Reverse)->Reverse{(*self).$method(*b)}}
 };}
 borrowed!(Add,add);borrowed!(Sub,sub);borrowed!(Mul,mul);borrowed!(Div,div);
-// One reverse node for the ADMB-compatible CDF polynomial. Its local
-// derivative differentiates the polynomial and robust exp, not an exact-normal
-// approximation; this removes millions of scalar tape nodes from cod ALKs.
+// Differentiate the actual ADMB-compatible polynomial and the robust
+// exponential. At zero use the derivative of the nonnegative branch.
+#[inline]
+fn cod_cdf_with_slope(x: f64) -> (f64, f64) {
+    let a = x.abs();
+    let t = 1.0 / (1.0 + 0.2316419 * a);
+    let polynomial = 0.319381530
+        + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429)));
+    let (e, de) = guarded_exp(-x * x / 2.0);
+    let tail = 0.3989422804 * e * t * polynomial;
+    let prime = 0.319381530
+        + t * (-2.0 * 0.356563782
+            + t * (3.0 * 1.781477937 + t * (-4.0 * 1.821255978 + t * 5.0 * 1.330274429)));
+    let slope = 0.3989422804 * (de * a * t * polynomial + e * 0.2316419 * t * t * prime);
+    (if x >= 0.0 { 1.0 - tail } else { tail }, slope)
+}
+
+/// A CDF boundary and its local derivatives for one age-length distribution.
+/// Carry the upper boundary into the next bin to evaluate each cutpoint once.
+#[derive(Clone, Copy)]
+pub(crate) struct CodCdfBoundary {
+    value: f64,
+    mean_partial: f64,
+    sd_partial: f64,
+}
+
+impl CodCdfBoundary {
+    pub(crate) const ZERO: Self = Self { value: 0.0, mean_partial: 0.0, sd_partial: 0.0 };
+    pub(crate) const ONE: Self = Self { value: 1.0, ..Self::ZERO };
+}
+
 impl Reverse {
- pub fn cod_cdf(self)->Self {
-  let x=self.value;let a=x.abs();let t=1.0/(1.0+0.2316419*a);
-  let polynomial=0.319381530+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429)));
-  let (e,de)=guarded_exp(-x*x/2.0);
-  let tail=0.3989422804*e*t*polynomial;
-  let prime=0.319381530+t*(-2.0*0.356563782+t*(3.0*1.781477937+t*(-4.0*1.821255978+t*5.0*1.330274429)));
-  let derivative=0.3989422804*(de*a*t*polynomial+e*0.2316419*t*t*prime);
-  Self::operation(if x>=0.0{1.0-tail}else{tail},self,derivative,Self::constant(0.0),0.0)
- }
+    #[cfg(test)]
+    pub fn cod_cdf(self) -> Self {
+        let (value, slope) = cod_cdf_with_slope(self.value);
+        Self::operation(value, self, slope, Self::constant(0.0), 0.0)
+    }
+
+    /// Evaluate a finite cutpoint with no tape allocations.
+    #[inline]
+    pub(crate) fn cod_normal_cut(mean: Self, sd: Self, cut: f64) -> CodCdfBoundary {
+        let standardized = (cut - mean.value) / sd.value;
+        let (value, slope) = cod_cdf_with_slope(standardized);
+        CodCdfBoundary {
+            value,
+            mean_partial: -(slope / sd.value),
+            sd_partial: slope * (-standardized / sd.value),
+        }
+    }
+
+    /// Record the bin probability directly against its mean and SD.
+    /// Bounds must come from this distribution or be one of the tail constants.
+    #[inline]
+    pub(crate) fn cod_normal_bin(
+        mean: Self,
+        sd: Self,
+        lower: CodCdfBoundary,
+        upper: CodCdfBoundary,
+    ) -> Self {
+        Self::operation(
+            upper.value - lower.value,
+            mean,
+            upper.mean_partial - lower.mean_partial,
+            sd,
+            upper.sd_partial - lower.sd_partial,
+        )
+    }
 }
 
 #[cfg(test)] mod cod_primitive_tests {
@@ -107,6 +161,47 @@ impl Reverse {
   Reverse::begin();let y=Reverse::input(0.0).cod_cdf();let(g,_)=y.backward(1);
   assert!((g[0]-0.39894484309542794).abs()<1e-12);
  }
+    #[test]
+    fn normal_bin_matches_expanded_tape_at_cutpoints_and_tails() {
+        let cuts = [-80.0, -0.2, 0.0, 0.7, 90.0];
+        for (center, spread) in [(0.0, 1.0), (-0.4, 2.1), (0.7, 0.18)] {
+            for bin in 0..=cuts.len() {
+                let lower = bin.checked_sub(1).map(|j| cuts[j]);
+                let upper = cuts.get(bin).copied();
+
+                Reverse::begin();
+                let mean = Reverse::input(center);
+                let sd = Reverse::input(spread);
+                let lower_cdf = lower.map_or(Reverse::constant(0.0), |cut| {
+                    ((Reverse::constant(cut) - mean) / sd).cod_cdf()
+                });
+                let upper_cdf = upper.map_or(Reverse::constant(1.0), |cut| {
+                    ((Reverse::constant(cut) - mean) / sd).cod_cdf()
+                });
+                let expanded = upper_cdf - lower_cdf;
+                let (expected, _) = expanded.backward(2);
+
+                Reverse::begin();
+                let mean = Reverse::input(center);
+                let sd = Reverse::input(spread);
+                let lower_cut = lower.map_or(CodCdfBoundary::ZERO, |cut| {
+                    Reverse::cod_normal_cut(mean, sd, cut)
+                });
+                let upper_cut = upper.map_or(CodCdfBoundary::ONE, |cut| {
+                    Reverse::cod_normal_cut(mean, sd, cut)
+                });
+                let fused = Reverse::cod_normal_bin(mean, sd, lower_cut, upper_cut);
+                let (actual, nodes) = fused.backward(2);
+
+                assert_eq!(fused.value.to_bits(), expanded.value.to_bits());
+                assert_eq!(nodes, 3);
+                for (actual, expected) in actual.iter().zip(expected) {
+                    assert!((actual - expected).abs() <= 1e-14 * (1.0 + expected.abs()));
+                }
+            }
+        }
+    }
+
  #[test] fn variable_power_chain_rule(){
   Reverse::begin();let x=Reverse::input(2.3);let b=Reverse::input(1.7);let y=x.powf(b);let(g,_)=y.backward(2);
   assert!((g[0]-1.7*2.3_f64.powf(0.7)).abs()<1e-12);

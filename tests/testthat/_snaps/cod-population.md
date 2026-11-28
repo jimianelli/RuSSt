@@ -5,4 +5,4 @@
       0.1, 0), rep(0, 64), rep(0, 50), 0)
     Condition
       Error in `cod_population()`:
-      ! Native cod population rejected parameters or failed the coupled replay.
+      ! Native cod population rejected parameters or failed the annual calculation.

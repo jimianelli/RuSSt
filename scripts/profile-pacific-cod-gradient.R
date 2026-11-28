@@ -1,8 +1,9 @@
 # Run each recording strategy in a fresh R process; prepare both libraries first.
 args <- commandArgs(TRUE)
 variant <- if(length(args))args[1] else 'cached'
-stopifnot(variant %in% c('baseline','cached'))
+stopifnot(variant %in% c('baseline','cached','before-annual','annual'))
 if(variant=='baseline').libPaths(c('.local/performance-baseline-library',.libPaths()))
+if(variant=='before-annual').libPaths(c('.local/before-causal-library',.libPaths()))
 library(RuSSt)
 m<-read_pacific_cod('.local/external/ebspcod/original')
 rows<-list()

@@ -11,7 +11,7 @@ cat('RuSSt Pacific cod: original-input native prediction and objective\n')
 cat('Historical slots:', length(model$start), '| Active entries:', sum(model$phase > 0), '\n')
 cat('Fixed-parameter evaluation only; no full native fit or AD gradient.\n')
 print(objective$components)
-cat('Population coupling passes:', prediction$diagnostics['passes'],
+cat('Annual population passes:', prediction$diagnostics['passes'],
     '| Elapsed prediction/objective:', timing['elapsed'], 's\n')
 dir.create('.local/reports', recursive = TRUE, showWarnings = FALSE)
 saveRDS(list(model = model, prediction = prediction, objective = objective, timing = timing),

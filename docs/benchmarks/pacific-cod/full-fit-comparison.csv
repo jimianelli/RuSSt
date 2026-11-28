@@ -1,10 +1,10 @@
 "metric","value"
-"native_objective",266.520460838563
+"native_objective",266.520460838564
 "SS3_at_native_parameters",266.520460838567
 "SS3_fitted_objective",266.520460838583
-"native_minus_SS3_at_same_point",-3.69482222595252e-12
-"native_fit_minus_SS3_fit",-1.97246663447004e-11
-"max_parameter_difference",3.14679373047966e-06
-"native_internal_gradient",9.84647771667386e-05
-"SS3_internal_gradient_at_native",9.83481468605645e-05
-"native_with_ADMB_barrier_internal_gradient",9.8348232704646e-05
+"native_minus_SS3_at_same_point",-3.29691829392686e-12
+"native_fit_minus_SS3_fit",-1.93267624126747e-11
+"max_parameter_difference",3.14667882150843e-06
+"native_internal_gradient",9.84470492143448e-05
+"SS3_internal_gradient_at_native",9.83316674965809e-05
+"native_with_ADMB_barrier_internal_gradient",9.8330504752252e-05

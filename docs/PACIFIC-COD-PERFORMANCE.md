@@ -1,5 +1,81 @@
 # Pacific cod evaluation and AD performance
 
+## Annual evaluation and fused derivatives
+
+The previous `be82a85` fit cached biology across repeated passes. The current
+evaluator walks forward once. After calculating a year's biology, it advances
+fishing and the population, then carries the January age-13 and age-14+
+abundances into the update of the next year's plus-group mean. The public
+`cod_biology()` function uses the same calendar order with supplied January
+numbers. Before 2000 the growth and age–length keys share identical calculations.
+Fishery length selectivity is shared within each block, and survey length
+selectivity is shared through 1981. Later survey deviations retain their
+separate derivative contributions.
+
+RuSSt's overloaded arithmetic operators record scalar nodes on a reverse-mode
+tape. Each normal age–length probability now records a single two-parent node
+for the bin's mean and standard deviation. Adjacent bins share the cutpoint
+value and its local partial derivatives. The primitive retains the existing CDF,
+subtraction order and endpoint values. This reduces tape work in addition to the
+savings from the annual pass. Public all-slot recording uses about 1.90 million
+nodes at original starts, down from 4.04 million. Optimizer phases still record
+only their active parameters.
+
+The check against the `be82a85` library compares seven fixed points. Objective
+totals agree exactly. Scaled prediction errors are below 1e-14, and scaled
+gradients differ by less than 3e-9. The independent normal-bin test checks its
+value and both partial derivatives at interior cuts, at zero and in the tails.
+The population test checks January plus-group ages with contrasting weights.
+The old diagnostics `passes` and `coupling_error` are retained as 1 and 0.
+
+Three fresh-process fits per workflow used matched starts, bounds, estimation
+phases and the 1e-4 final convergence criterion.
+
+| Workflow | Median seconds | Range seconds | Median peak MiB |
+|---|---:|---:|---:|
+| Cached native (`be82a85`) | 18.443 | 18.381–18.530 | 455.4 |
+| Annual native | 8.249 | 8.239–8.329 | 333.0 |
+| SS3 executable | 17.220 | 17.108–17.245 | 235.7 |
+
+The annual workflow takes 45% of the previous native wall time and 48% of SS3's
+wall time. Both native builds use 500 iterations and 507 gradient evaluations in
+every run. All nine fits meet the convergence criterion. Native includes R
+startup, input preparation and saving results. SS3 includes its normal report,
+benchmark and forecast work. The timings exclude Hessian calculations.
+
+The phase 1 gradient at original starts takes 6.9 ms, down from 15.8 ms.
+The phase 10 gradient takes 11.6 ms, down from 25.8 ms. Peak resident memory
+falls about 27% from the previous native build. The fitted objective differs
+from SS3 by 1.93e-11. The highest SS3 gradient at the native fit is 9.83e-5
+after ADMB's internal scaling and boundary term.
+
+The paired benchmark saves timing, convergence, memory and evaluation counts
+in `benchmarks/pacific-cod/annual-fit-*.csv`. Phase profiles and seven-point
+equivalence evidence are stored alongside it. Build the preceding native
+library locally and repeat the checks with these commands.
+
+```sh
+sh scripts/prepare-pacific-cod-performance-baseline.sh annual
+Rscript scripts/prepare-pacific-cod-performance-points.R annual
+sh scripts/check.sh
+Rscript scripts/check-pacific-cod-annual.R
+Rscript scripts/benchmark-pacific-cod-cache.R 3 annual
+Rscript scripts/profile-pacific-cod-gradient.R before-annual
+Rscript scripts/profile-pacific-cod-gradient.R annual
+Rscript scripts/pacific-cod-objective.R
+Rscript scripts/compare-pacific-cod-fit.R
+Rscript scripts/check-pacific-cod-gradient.R
+Rscript scripts/pacific-cod-r4ss.R
+sh scripts/pacific-cod-vignette.sh
+sh scripts/package-check.sh
+```
+
+The remaining high-value options are parallel evaluation of independent scalar
+curvature probes and fused length-composition projections. Each option can be
+tested against the same objective, gradient and full-fit evidence.
+
+## Earlier caching checkpoint
+
 This follows the full-fit checkpoint `6f49549`. The scientific model, original
 inputs, 178 active entries, bounds, phase criteria, native optimizer and final
 1e-4 convergence criterion are unchanged. Private inputs and detailed outputs
@@ -71,10 +147,10 @@ Three paired repetitions on the same Apple M4 Max give:
 | Reused biology + active recording | 17.344 | 17.108–17.578 | 455.8 |
 | SS3 executable | 16.302 | 16.121–16.457 | 235.7 |
 
-This is a 2.64-fold native speedup and 43% lower peak resident memory. The current
-workflow takes 1.064 times as long as SS3 (6.4% longer). Every native run uses
+This is a 2.64-fold native speedup and 43% lower peak resident memory. That
+workflow took 1.064 times as long as SS3 (6.4% longer). Every native run uses
 exactly 500 iterations and 507 gradient evaluations and meets the same final
-criterion. All SS3 runs converge too. The remaining difference is small relative
+criterion. All SS3 runs converge too. At that checkpoint the remaining difference was small relative
 to the original gap, but this is a workflow comparison, not a language claim.
 Native includes R startup/input preparation/RDS saving; SS3 writes its normal
 reports, benchmarks and forecasts. Neither requests a Hessian.
@@ -82,11 +158,10 @@ reports, benchmarks and forecasts. Neither requests a Hessian.
 At the original start vector, phase-1 gradient evaluation falls from 0.0595 s to
 0.0147 s and 959,782 nodes. At phase 10 it falls from 0.0591 s to 0.0238 s and
 3,906,962 nodes. These are representative fixed-point evaluations with activity
-masks, not a trace of changing parameters throughout the fit. Current public
-full-slot gradient evaluation is 0.0248 s; prediction plus objective is 0.00955 s.
+masks, not a trace of changing parameters throughout the fit. At that checkpoint public
+full-slot gradient evaluation was 0.0248 s; prediction plus objective is 0.00955 s.
 
-Remaining performance work includes a single causal pass for plus-group coupling,
-less temporary allocation and additional AD primitives. Native uncertainty,
+The annual evaluation above implements the planned causal pass and the next AD primitive. Native uncertainty,
 forecasts, new input configurations and a direct r4ss report writer remain
 separate work. The full-fit bridge still depends on SS3's executable/report
 writer and imports 67 rows after checking all exported parameters.

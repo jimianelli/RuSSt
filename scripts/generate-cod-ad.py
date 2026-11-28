@@ -24,16 +24,23 @@ for name, source in [('biology','cod_biology'),('hybrid','hybrid'),('population'
             fields[i] = re.sub(r'(?<![\w.])(?:\d+\.\d+(?:e[+-]?\d+)?|\d+e[+-]?\d+)(?![\w.])', lambda m: 'S::constant('+m[0]+')', fields[i])
         return ''.join(fields)
     s = '\n'.join(promote(line) for line in s.splitlines())
-    s = s.replace('//!','//').replace(',f64)',',S)').replace('Ok(x as usize)', 'Ok(x.value() as usize)')
+    s = s.replace('//!','//').replace(',f64)',',S)').replace('[f64;2]', '[S;2]').replace('Ok(x as usize)', 'Ok(x.value() as usize)')
     s = s.replace('f64::max','f64::max').replace('Vec<f64>', 'Vec<S>').replace('&[f64]','&[S]').replace(': f64', ': S').replace(':f64', ':S').replace('-> f64','-> S').replace('->f64','->S').replace('sum::<f64>','sum::<S>').replace('<f64 as Scalar>', '<S as Scalar>')
     if name=='objective': s=s.replace("x:&'a[f64]", "x:&'a[S]").replace("&'a[f64]", "&'a[S]")
     if name=='biology':
-        s=re.sub(r'pub fn cdf\(x: S\) -> S \{.*?\n\}', 'pub fn cdf(x: S) -> S { x.cod_cdf() }', s, flags=re.S)
-    if name=='population':
-        s=s.replace('if delta<S::constant(1e-13)', 'if delta<1e-13')
-        s=s.replace('(a-b).abs()/a.abs().max(S::constant(1.0))', '((*a-*b).abs()/a.abs().max(S::constant(1.0))).value()')
-        s=s.replace('.fold(S::constant(0.0),f64::max)', '.fold(0.0,f64::max)')
-        s=s.replace('S::constant(pass as f64),delta]', 'S::constant(pass as f64),S::constant(delta)]')
+        s, replaced = re.subn(r'pub fn cdf\(x: S\) -> S \{.*?\n\}\nfn key\(.*?\n\}', '''use crate::ad::CodCdfBoundary;
+fn key(mean: S, sd: S, lower: &[S]) -> Vec<S> {
+    let mut out = Vec::with_capacity(lower.len());
+    let mut previous = CodCdfBoundary::ZERO;
+    for cut in &lower[1..] {
+        let next = S::cod_normal_cut(mean, sd, cut.value());
+        out.push(S::cod_normal_bin(mean, sd, previous, next));
+        previous = next;
+    }
+    out.push(S::cod_normal_bin(mean, sd, previous, CodCdfBoundary::ONE));
+    out
+}''', s, flags=re.S)
+        assert replaced == 1, 'Expected one scalar CDF and age-length key'
     parts.append('#[allow(dead_code)]\npub mod '+name+' {\nuse crate::ad::{Reverse as S,Scalar};\n'+s+'\n}\n')
 target = root/'src/rust/src/cod_ad.rs'
 expected = ''.join(parts)

@@ -48,3 +48,19 @@ test_that('the population guard rejects unsupported recruitment autocorrelation'
   expect_snapshot(error = TRUE, cod_population(x$growth, x$selection, x$deviations,
     c(log(1000), .75, .5, 0, .1, 0), rep(0, 64), rep(0, 50), 0))
 })
+
+test_that('growth uses the correct January plus-group age weights', {
+  x <- biology_input()
+  x$deviations[24:50, 1] <- sin(seq_len(27))
+  x$deviations[24:50, 2] <- cos(seq_len(27))
+  out <- cod_population(x$growth, x$selection, x$deviations,
+    c(log(1000), .75, .5, 0, 0, -.4), rep(0, 64), seq(1, 4, length.out=50), .1)
+  january <- cod_biology(x$growth, x$selection, x$deviations, out$numbers)
+  swapped <- out$numbers
+  swapped[, 14:15] <- swapped[, 15:14]
+  wrong_plus <- cod_biology(x$growth, x$selection, x$deviations, swapped)
+  expect_identical(out$biology$length_mean, january$length_mean)
+  expect_identical(out$biology$age_length_key, january$age_length_key)
+  expect_gt(max(abs(out$biology$length_mean[15,,] - wrong_plus$length_mean[15,,])), 1e-5)
+  expect_equal(unname(out$diagnostics[c('passes','coupling_error')]), c(1,0))
+})

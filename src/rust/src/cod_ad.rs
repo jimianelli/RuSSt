@@ -24,11 +24,17 @@ fn increment(size: S, time: S, linf: S, k: S, shape: S) -> S {
 fn bounded(base: S, lo: S, hi: S, delta: S) -> S {
     lo+(hi-lo)*logistic(((base-lo+S::constant(1e-7))/(hi-base+S::constant(1e-7))).ln()+delta)
 }
-pub fn cdf(x: S) -> S { x.cod_cdf() }
+use crate::ad::CodCdfBoundary;
 fn key(mean: S, sd: S, lower: &[S]) -> Vec<S> {
-    let mut out=vec![S::constant(0.0);lower.len()];let mut prev=S::constant(0.0);
-    for j in 0..lower.len()-1 {let p=cdf((lower[j+1]-mean)/sd);out[j]=p-prev;prev=p;}
-    out[lower.len()-1]=S::constant(1.0)-prev;out
+    let mut out = Vec::with_capacity(lower.len());
+    let mut previous = CodCdfBoundary::ZERO;
+    for cut in &lower[1..] {
+        let next = S::cod_normal_cut(mean, sd, cut.value());
+        out.push(S::cod_normal_bin(mean, sd, previous, next));
+        previous = next;
+    }
+    out.push(S::cod_normal_bin(mean, sd, previous, CodCdfBoundary::ONE));
+    out
 }
 fn selection(p: &[S], means: &[S]) -> Vec<S> {
     let peak=p[0];let second=peak+S::constant(1.0)+(S::constant(0.99)*means[LENGTHS-1]-peak-S::constant(1.0))*logistic(p[1]);
@@ -59,13 +65,21 @@ impl Biology {
     }
 }
 pub fn evaluate(mg: &[S], sel: &[S], dev: &[S], numbers: &[S]) -> Result<Biology, &'static str> {
-    evaluate_cached(mg, sel, dev, numbers, None)
+    if numbers.len() != YEARS * AGES || numbers.iter().any(|x| !x.is_finite() || *x < S::constant(0.0)) {
+        return Err("cod biology parameters");
+    }
+    annual_biology(mg, sel, dev, |year, _| {
+        Ok([numbers[year * AGES + 13], numbers[year * AGES + 14]])
+    })
 }
-// The cache is local to one population evaluation at exactly the same
-// parameters. Non-plus biology and length selection do not depend on numbers.
-// Reverse scalars retain their tape links when reused; no derivative is frozen.
-pub(crate) fn evaluate_cached(mg: &[S], sel: &[S], dev: &[S], numbers: &[S], cached: Option<&Biology>) -> Result<Biology, &'static str> {
-    if mg.len()!=19||sel.len()!=16||dev.len()!=YEARS*3||numbers.len()!=YEARS*AGES||mg.iter().chain(sel).chain(dev).chain(numbers).any(|x|!x.is_finite())||numbers.iter().any(|x|*x<S::constant(0.0))||mg[13]!=S::constant(1.0)||mg[14]!=S::constant(0.5)||mg[16]!=S::constant(0.0)||mg[18]!=S::constant(0.0)||sel[15]!=S::constant(0.0)||mg[1]<=S::constant(1.0)||mg[1]>=S::constant(20.0)||mg[2]<=mg[1]||mg[3]<=S::constant(0.0)||mg[3]>=S::constant(1.0)||mg[4]<=S::constant(0.0)||mg[5]<=S::constant(0.0)||mg[6]<=S::constant(0.0)||mg[7]<=S::constant(0.0)||mg[8]<=S::constant(0.0)||mg[15]<S::constant(0.0)||mg[17]<S::constant(0.0)||sel[4]< -S::constant(999.0)||sel[5]< -S::constant(999.0)||sel[10]< -S::constant(999.0)||sel[11]< -S::constant(999.0) {return Err("cod biology parameters")}
+
+/// Emit this year's biology before advancing growth. The caller supplies
+/// January age-13 and age-14+ abundances for the next year's plus-group mean.
+pub(crate) fn annual_biology(
+    mg: &[S], sel: &[S], dev: &[S],
+    mut january_plus: impl FnMut(usize, &Biology) -> Result<[S;2], &'static str>,
+) -> Result<Biology, &'static str> {
+    if mg.len()!=19||sel.len()!=16||dev.len()!=YEARS*3||mg.iter().chain(sel).chain(dev).any(|x|!x.is_finite())||mg[13]!=S::constant(1.0)||mg[14]!=S::constant(0.5)||mg[16]!=S::constant(0.0)||mg[18]!=S::constant(0.0)||sel[15]!=S::constant(0.0)||mg[1]<=S::constant(1.0)||mg[1]>=S::constant(20.0)||mg[2]<=mg[1]||mg[3]<=S::constant(0.0)||mg[3]>=S::constant(1.0)||mg[4]<=S::constant(0.0)||mg[5]<=S::constant(0.0)||mg[6]<=S::constant(0.0)||mg[7]<=S::constant(0.0)||mg[8]<=S::constant(0.0)||mg[15]<S::constant(0.0)||mg[17]<S::constant(0.0)||sel[4]< -S::constant(999.0)||sel[5]< -S::constant(999.0)||sel[10]< -S::constant(999.0)||sel[11]< -S::constant(999.0) {return Err("cod biology parameters")}
     let lower=(0..LENGTHS).map(|j|if j==0 {S::constant(0.001)} else {S::constant(j as f64)-S::constant(0.5)}).collect::<Vec<_>>();
     let length=(0..LENGTHS).map(|j|if j==0 {S::constant(0.2505)} else {S::constant(j as f64)}).collect::<Vec<_>>();
     let wt=length.iter().map(|l|mg[7]*l.powf(mg[8])).collect::<Vec<_>>();
@@ -82,36 +96,21 @@ pub(crate) fn evaluate_cached(mg: &[S], sel: &[S], dev: &[S], numbers: &[S], cac
         let k=if update {bounded(mg[3],S::constant(0.0),S::constant(1.0),dev[y*3+1]*mg[17])}else{mg[3]};
         birth[y]=lmin;
         out.annual[y*4..y*4+4].copy_from_slice(&[lmin,mg[2],k,mg[4]]);
-        let mut next=current.clone();
-        if update {
-            for a in 0..AGES {
-                let proposed=if a<=1 { // last subseason still in the linear phase
-                    let cohort=if y>=a {birth[y-a]}else{mg[1]};S::constant(0.001)+((S::constant(a as f64)+S::constant(0.5))/S::constant(1.5))*(cohort-S::constant(0.001))
-                }else if a==2 {curve(S::constant((a+1) as f64),lmin,mg[2],k,mg[4])}
-                else{increment(current[a],S::constant(1.0),mg[2],k,mg[4])};
-                if a<14 {next[a+1]=no_shrink(current[a],proposed);}
-                else {
-                    // SS3 guards the incoming age-13 size against current age-14
-                    // before averaging with growth of fish already in 14+.
-                    next[14]=no_shrink(current[14],next[14]);
-                    let diff=proposed-current[13];let j=logistic(-S::constant(200.0)*diff/(S::constant(1.0)+diff.abs()));
-                    let old=current[14]*j+proposed*(S::constant(1.0)-j);
-                    let entering=numbers[y*AGES+13]+S::constant(1e-9);let resident=numbers[y*AGES+14]+S::constant(1e-9);
-                    next[14]=(entering*next[14]+resident*old)/(entering+resident);
-                }
-            }
-        }
         let mut keys=vec![vec![vec![S::constant(0.0);LENGTHS];AGES];2];
         for t in 0..2 {for a in 0..AGES {
-            if let Some(cache) = cached {
-                if a + 1 < AGES {
-                    let at=y*AGES*2+t*AGES+a;
-                    out.mean[at]=cache.mean[at];out.sd[at]=cache.sd[at];
-                    keys[t][a].copy_from_slice(&cache.alk[at*LENGTHS..(at+1)*LENGTHS]);
-                    out.alk[at*LENGTHS..(at+1)*LENGTHS].copy_from_slice(&keys[t][a]);
-                    if t==0 {out.weight[y*AGES+a]=cache.weight[y*AGES+a];out.fecundity[y*AGES+a]=cache.fecundity[y*AGES+a];}
-                    continue;
+            if y > 0 && !update {
+                // Growth and frozen CV are identical through 1999.
+                let first = t * AGES + a;
+                let at = y * AGES * 2 + first;
+                out.mean[at] = out.mean[first];
+                out.sd[at] = out.sd[first];
+                keys[t][a].copy_from_slice(&out.alk[first * LENGTHS..(first + 1) * LENGTHS]);
+                out.alk[at * LENGTHS..(at + 1) * LENGTHS].copy_from_slice(&keys[t][a]);
+                if t == 0 {
+                    out.weight[y * AGES + a] = out.weight[a];
+                    out.fecundity[y * AGES + a] = out.fecundity[a];
                 }
+                continue;
             }
             let age=S::constant(a as f64)+S::constant(t as f64)*S::constant(0.5);
             let mu=if age<=S::constant(1.5) {let cohort=if y>=a {birth[y-a]}else{mg[1]};S::constant(0.001)+(age/S::constant(1.5))*(cohort-S::constant(0.001))}
@@ -129,24 +128,49 @@ pub(crate) fn evaluate_cached(mg: &[S], sel: &[S], dev: &[S], numbers: &[S], cac
             }
         }}
         for f in 0..2 {
-            let mut p=sel[f*6..f*6+6].to_vec();
-            if f==0&&calendar<=1989 {p[0]=sel[12];p[2]=sel[13];}
-            if f==1&&calendar>=1982 {p[2]+=dev[y*3+2]*sel[14];}
-            let selected=if let Some(cache)=cached {
-                cache.length_selection[(y*2+f)*LENGTHS..(y*2+f+1)*LENGTHS].to_vec()
-            }else{selection(&p,&length)};
-            out.length_selection[(y*2+f)*LENGTHS..(y*2+f+1)*LENGTHS].copy_from_slice(&selected);
+            let block_start = if f == 0 && calendar > 1989 { 13 } else { 0 };
+            let reuse_selection = if f == 0 { y > block_start } else { y > 0 && calendar < 1982 };
+            let selected = if reuse_selection {
+                let first = (block_start * 2 + f) * LENGTHS;
+                out.length_selection[first..first + LENGTHS].to_vec()
+            } else {
+                let mut p = sel[f * 6..f * 6 + 6].to_vec();
+                if f == 0 && calendar <= 1989 { p[0] = sel[12]; p[2] = sel[13]; }
+                if f == 1 && calendar >= 1982 { p[2] += dev[y * 3 + 2] * sel[14]; }
+                selection(&p, &length)
+            };
+            out.length_selection[(y * 2 + f) * LENGTHS..(y * 2 + f + 1) * LENGTHS]
+                .copy_from_slice(&selected);
             for a in 0..AGES {
-                let at=(y*2+f)*AGES+a;
-                if let Some(cache)=cached {
-                    if a + 1 < AGES {
-                        out.age_selection[at]=cache.age_selection[at];
-                        out.selected_weight[at]=cache.selected_weight[at];
-                        continue;
-                    }
+                let at = (y * 2 + f) * AGES + a;
+                if reuse_selection && !update {
+                    let first = (block_start * 2 + f) * AGES + a;
+                    out.age_selection[at] = out.age_selection[first];
+                    out.selected_weight[at] = out.selected_weight[first];
+                    continue;
                 }
                 out.age_selection[at]=(0..LENGTHS).map(|b|keys[1][a][b]*selected[b]).sum();
                 out.selected_weight[at]=(0..LENGTHS).map(|b|keys[1][a][b]*selected[b]*wt[b]).sum();
+            }
+        }
+        let plus = january_plus(y, &out)?;
+        let mut next=current.clone();
+        if update {
+            for a in 0..AGES {
+                let proposed=if a<=1 { // last subseason still in the linear phase
+                    let cohort=if y>=a {birth[y-a]}else{mg[1]};S::constant(0.001)+((S::constant(a as f64)+S::constant(0.5))/S::constant(1.5))*(cohort-S::constant(0.001))
+                }else if a==2 {curve(S::constant((a+1) as f64),lmin,mg[2],k,mg[4])}
+                else{increment(current[a],S::constant(1.0),mg[2],k,mg[4])};
+                if a<14 {next[a+1]=no_shrink(current[a],proposed);}
+                else {
+                    // SS3 guards the incoming age-13 size against current age-14
+                    // before averaging with growth of fish already in 14+.
+                    next[14]=no_shrink(current[14],next[14]);
+                    let diff=proposed-current[13];let j=logistic(-S::constant(200.0)*diff/(S::constant(1.0)+diff.abs()));
+                    let old=current[14]*j+proposed*(S::constant(1.0)-j);
+                    let entering=plus[0]+S::constant(1e-9);let resident=plus[1]+S::constant(1e-9);
+                    next[14]=(entering*next[14]+resident*old)/(entering+resident);
+                }
             }
         }
         if update {current=next;}
@@ -219,33 +243,80 @@ impl Population {pub fn flattened(self)->Vec<S>{
 }}
 pub fn evaluate(mg:&[S],sel:&[S],dev:&[S],sr:&[S],rdev:&[S],catch:&[S],cfg:&[S])->Result<Population,&'static str>{
     if sr.len()!=6||rdev.len()!=64||catch.len()!=YEARS||cfg.len()!=8||mg[0]<=S::constant(0.0)||sr[1]<=S::constant(0.2)||sr[1]>S::constant(1.0)||sr[2]<=S::constant(0.0)||sr[4]!=S::constant(0.0)||sr.iter().chain(rdev).chain(catch).chain(cfg).any(|x|!x.is_finite())||catch.iter().any(|x|*x<S::constant(0.0))||cfg[0]<S::constant(0.0)||cfg[1]>=cfg[2]||cfg[2]>cfg[3]||cfg[3]>=cfg[4]||cfg[5]<S::constant(0.0)||cfg[5]>S::constant(1.0)||cfg[6].fract()!=S::constant(0.0)||cfg[7].fract()!=S::constant(0.0)||cfg[6]<S::constant(0.0)||cfg[6]>S::constant(1.0)||cfg[7]<S::constant(0.0)||cfg[7]>S::constant(1.0) {return Err("cod population controls")}
-    let mut guess=vec![S::constant(0.0);YEARS*AGES];let first=super::biology::evaluate(mg,sel,dev,&guess)?;
-    let zero_sel=vec![S::constant(0.0);AGES];let r0=sr[0].exp();let r1=(sr[0]+sr[3]+sr[5]).exp();
-    let virgin=equilibrium(r0,mg[0],S::constant(0.0),&zero_sel);let initial=equilibrium(r1,mg[0],cfg[0],&first.age_selection[..AGES]);
-    let b0=dot(&virgin,&first.fecundity[..AGES]);let init_b=dot(&initial,&first.fecundity[..AGES]);
-    let init_c=(0..AGES).map(|a|{let z=mg[0]+cfg[0]*first.age_selection[a];initial[a]*cfg[0]*first.selected_weight[a]*(-(-z).exp_m1())/z}).sum::<S>();
-    let mut biases=(1963..=2026).map(|y|bias(S::constant(y as f64),&cfg[1..6])*cfg[if y<1977{6}else{7}]).collect::<Vec<_>>();
-    let mut adjusted=initial.clone();for a in 1..AGES{let j=14-a;adjusted[a]*=(rdev[j]-S::constant(0.5)*sr[2]*sr[2]*biases[j]).exp();}
-    let mut result=None;
-    for pass in 1..=51 {
-        let biology=super::biology::evaluate_cached(mg,sel,dev,&guess,Some(&first))?;
-        let mut n=vec![S::constant(0.0);YEARS*AGES];let mut zz=n.clone();let mut dead=n.clone();let mut rates=vec![S::constant(0.0);YEARS];let mut biomass=rates.clone();let mut spawn=rates.clone();let mut recruitment=rates.clone();let mut state=adjusted.clone();
-        for y in 0..YEARS {
-            let b=dot(&state,&biology.fecundity[y*AGES..(y+1)*AGES]);spawn[y]=b;
-            let robust=b+S::constant(0.1);
-            let expected=S::constant(4.0)*sr[1]*r0*robust/(b0*(S::constant(1.0)-sr[1])+(S::constant(5.0)*sr[1]-S::constant(1.0))*robust);
-            let rec=expected*(sr[3]+rdev[14+y]-S::constant(0.5)*sr[2]*sr[2]*biases[14+y]).exp();
-            state[0]=rec;recruitment[y]=rec;n[y*AGES..(y+1)*AGES].copy_from_slice(&state);
-            let start=y*2*AGES;
-            let (f,z,survivors,c,caught)=super::hybrid::solve(&state,&vec![mg[0];AGES],&biology.selected_weight[start..start+AGES],&biology.age_selection[start..start+AGES],&catch[y..y+1],S::constant(3.0),5)?;
-            rates[y]=f[0];biomass[y]=caught[0];zz[y*AGES..(y+1)*AGES].copy_from_slice(&z);dead[y*AGES..(y+1)*AGES].copy_from_slice(&c);
-            state.fill(S::constant(0.0));for a in 0..AGES{state[(a+1).min(AGES-1)]+=survivors[a];}
+    let r0 = sr[0].exp();
+    let r1 = (sr[0] + sr[3] + sr[5]).exp();
+    let natural_mortality = vec![mg[0]; AGES];
+    let zero_selectivity = vec![S::constant(0.0); AGES];
+    let virgin = equilibrium(r0, mg[0], S::constant(0.0), &zero_selectivity);
+    let biases = (1963..=2026).map(|y| bias(S::constant(y as f64), &cfg[1..6]) *
+        cfg[if y < 1977 { 6 } else { 7 }]).collect::<Vec<_>>();
+    let mut initial = vec![S::constant(0.0); AGES];
+    let mut adjusted = initial.clone();
+    let mut state = initial.clone();
+    let mut b0 = S::constant(0.0);
+    let mut init_b = S::constant(0.0);
+    let mut init_c = S::constant(0.0);
+    let mut numbers = vec![S::constant(0.0); YEARS * AGES];
+    let mut mortality = numbers.clone();
+    let mut dead = numbers.clone();
+    let mut rates = vec![S::constant(0.0); YEARS];
+    let mut biomass = rates.clone();
+    let mut spawn = rates.clone();
+    let mut recruitment = rates.clone();
+
+    let biology = super::biology::annual_biology(mg, sel, dev, |year, biology| {
+        if year == 0 {
+            let selectivity = &biology.age_selection[..AGES];
+            initial = equilibrium(r1, mg[0], cfg[0], selectivity);
+            b0 = dot(&virgin, &biology.fecundity[..AGES]);
+            init_b = dot(&initial, &biology.fecundity[..AGES]);
+            init_c = (0..AGES).map(|a| {
+                let z = mg[0] + cfg[0] * selectivity[a];
+                initial[a] * cfg[0] * biology.selected_weight[a] * (-(-z).exp_m1()) / z
+            }).sum::<S>();
+            adjusted = initial.clone();
+            for age in 1..AGES {
+                let j = 14 - age;
+                adjusted[age] *= (rdev[j] - S::constant(0.5) * sr[2] * sr[2] * biases[j]).exp();
+            }
+            state = adjusted.clone();
         }
-        let delta=n.iter().zip(&guess).map(|(a,b)|((*a-*b).abs()/a.abs().max(S::constant(1.0))).value()).fold(0.0,f64::max);
-        if delta<1e-13 {result=Some(Population{diagnostic:vec![b0,r0,r1,init_b,init_c,S::constant(pass as f64),S::constant(delta)],numbers:n,z:zz,dead,rates,catch:biomass,spawn,recruits:recruitment,virgin:virgin.clone(),initial:initial.clone(),adjusted:adjusted.clone(),bias:std::mem::take(&mut biases),biology});break;}
-        guess=n;
-    }
-    result.ok_or("cod growth/population coupling did not settle")
+        let ages = year * AGES..(year + 1) * AGES;
+        let spawning = dot(&state, &biology.fecundity[ages.clone()]);
+        spawn[year] = spawning;
+        let robust = spawning + S::constant(0.1);
+        let expected = S::constant(4.0) * sr[1] * r0 * robust /
+            (b0 * (S::constant(1.0) - sr[1]) + (S::constant(5.0) * sr[1] - S::constant(1.0)) * robust);
+        let recruits = expected *
+            (sr[3] + rdev[14 + year] - S::constant(0.5) * sr[2] * sr[2] * biases[14 + year]).exp();
+        state[0] = recruits;
+        recruitment[year] = recruits;
+        numbers[ages.clone()].copy_from_slice(&state);
+
+        // The next plus-group mean uses January numbers, before mortality.
+        let plus = [state[13], state[14]];
+        let start = year * 2 * AGES;
+        let (f, z, survivors, caught_numbers, caught_weight) = super::hybrid::solve(
+            &state, &natural_mortality,
+            &biology.selected_weight[start..start + AGES],
+            &biology.age_selection[start..start + AGES],
+            &catch[year..year + 1], S::constant(3.0), 5,
+        )?;
+        rates[year] = f[0];
+        biomass[year] = caught_weight[0];
+        mortality[ages.clone()].copy_from_slice(&z);
+        dead[ages].copy_from_slice(&caught_numbers);
+        state.fill(S::constant(0.0));
+        for age in 0..AGES {
+            state[(age + 1).min(AGES - 1)] += survivors[age];
+        }
+        Ok(plus)
+    })?;
+    Ok(Population {
+        diagnostic: vec![b0, r0, r1, init_b, init_c, S::constant(1.0), S::constant(0.0)],
+        numbers, z: mortality, dead, rates, catch: biomass, spawn,
+        recruits: recruitment, virgin, initial, adjusted, bias: biases, biology,
+    })
 }
 }
 #[allow(dead_code)]

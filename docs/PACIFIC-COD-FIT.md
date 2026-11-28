@@ -1,9 +1,8 @@
 # Pacific cod native fit and automatic differentiation
 
-Current performance update: [PACIFIC-COD-PERFORMANCE.md](PACIFIC-COD-PERFORMANCE.md).
-The scientific model and optimizer below remain intact. Biology reuse and active
-recording reduce the paired full native median to 17.344 s versus SS3's 16.302 s.
-The 46-second results below document the earlier `6f49549` implementation.
+The current annual evaluation and fused bin derivatives bring the paired full
+native median to 8.249 s versus SS3's 17.220 s. The 46-second results below document
+the earlier `6f49549` build. [Pacific cod performance](PACIFIC-COD-PERFORMANCE.md)
 
 
 This supersedes the fixed-parameter `ce6402c` checkpoint for the supported

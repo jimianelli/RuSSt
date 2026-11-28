@@ -14,11 +14,10 @@
 #'   diagnostics, bias adjustments, and internally generated biology.
 #' @details This fixed-parameter configuration-specific model uses no report-
 #'   generated population, recruitment, growth or selection kernels. Native
-#'   Richards growth and hybrid fishing are coupled causally; an internal
-#'   iteration settles that coupling from zero future states, with a checked
-#'   51-pass limit. Each evaluation reuses its number-independent biology while
-#'   recomputing plus-group biology; cached reverse values retain derivatives.
-#'   January spawning precedes same-year age-zero settlement.
+#'   Richards growth and hybrid fishing advance together in calendar order.
+#'   January abundances at ages 13 and 14+ determine the next year's plus-group
+#'   mean. January spawning precedes same-year age-zero settlement. The legacy
+#'   diagnostics `passes` and `coupling_error` report 1 and 0 for this direct pass.
 #'   BH uses the virgin reference and an explicit 0.1 spawning stabilizer.
 #'   Initial fished equilibrium excludes steepness feedback and uses the 1976
 #'   regime block, followed by early cohort deviations and bias adjustments.
@@ -48,7 +47,7 @@ cod_population <- function(growth, selection, deviations, recruitment,
           as.double(recruitment_deviations), as.double(observed_catch),
           as.double(c(initial_f, bias_ramp, bias_active)), nout,
           result = double(nout), status = integer(1))
-  if (o$status != 0L) stop('Native cod population rejected parameters or failed the coupled replay.')
+  if (o$status != 0L) stop('Native cod population rejected parameters or failed the annual calculation.')
   at <- 0L
   take <- function(n) {
     v <- o$result[at + seq_len(n)]
