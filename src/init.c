@@ -23,7 +23,15 @@ extern void russt_pope_step(int*,int*,int*,double*,double*,double*,double*,doubl
 extern void russt_hybrid(int*,int*,int*,double*,double*,double*,double*,double*,double*,double*,double*,double*,double*,double*,double*,double*,double*,double*,int*);
 extern void russt_projection(int*,int*,double*,double*,double*,double*,double*,double*,double*,int*);
 extern void russt_index_variance(int*,double*,double*,double*,double*,double*,int*);
+extern void russt_cod_biology(double*,double*,double*,double*,int*,double*,int*);
+extern void russt_normal_key(int*,int*,double*,double*,double*,double*,int*);
+extern void russt_cod_population(double*,double*,double*,double*,double*,double*,double*,int*,double*,int*);
+extern void russt_cod_objective(int*,double*,double*,double*,double*,double*,double*,double*,double*,int*,double*,int*);
 static const R_CMethodDef methods[] = {
+  {"russt_cod_objective", (DL_FUNC) &russt_cod_objective, 12, NULL},
+  {"russt_cod_population", (DL_FUNC) &russt_cod_population, 10, NULL},
+  {"russt_normal_key", (DL_FUNC) &russt_normal_key, 7, NULL},
+  {"russt_cod_biology", (DL_FUNC) &russt_cod_biology, 7, NULL},
   {"russt_hybrid", (DL_FUNC) &russt_hybrid, 19, NULL},
   {"russt_projection", (DL_FUNC) &russt_projection, 10, NULL},
   {"russt_index_variance", (DL_FUNC) &russt_index_variance, 7, NULL},

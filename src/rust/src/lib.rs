@@ -8,6 +8,9 @@ mod index;
 mod fit;
 mod pope;
 mod hybrid;
+mod cod_biology;
+mod cod_population;
+mod cod_objective;
 pub use step::fleet_step;
 
 pub struct RecruitmentDeviations<'a> {

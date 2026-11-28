@@ -1,0 +1,13 @@
+test_that('native normal keys agree with independent normal probabilities', {
+  mu <- c(-1, 0, 2, 5)
+  sd <- c(.2, .5, 1, 2)
+  cuts <- c(0, 1, 3)
+  o <- normal_error_key(mu, sd, cuts)
+  expected <- t(vapply(seq_along(mu), function(i) diff(c(0, pnorm(cuts, mu[i], sd[i]), 1)), numeric(4)))
+  expect_lt(max(abs(o - expected)), 1.5e-7)
+  expect_equal(rowSums(o), rep(1, 4), tolerance = 1e-14)
+  expect_gte(min(o), 0)
+  p <- normal_error_key(rev(mu), rev(sd), cuts)
+  expect_equal(p, o[4:1, ], tolerance = 1e-14)
+  expect_snapshot(error = TRUE, normal_error_key(mu, sd, c(1, 0)))
+})

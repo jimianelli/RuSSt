@@ -1,5 +1,43 @@
 # Parity roadmap
 
+## Standalone Pacific cod checkpoint
+
+`read_pacific_cod()`, `cod_predict()` and `cod_objective()` now evaluate the
+original 1977–2026 Pacific cod inputs without SS3-generated states or biological
+kernels. Native Richards cohort growth, frozen-CV normal keys, selection,
+fished equilibrium, early cohorts, same-year spawning/recruitment, hybrid F and
+all used length and length-conditioned age observations are connected.
+
+The guarded historical objective includes all applicable likelihood components,
+recruitment and standardized parameter-deviation penalties, initial-regime and
+selection soft-bound penalties. Its differences from high-precision SS3 totals
+are -4.37e-11 at original starts, -4.72e-12 at the full SS3 optimum and -4.09e-12
+at the conditional point. Population and observation evidence is in
+`docs/benchmarks/pacific-cod/*checks.csv` and
+`native-objective-observations.csv`. Three terminal young-age growth-table
+snapshot discrepancies are documented in the vignette and checked independently
+through printed SD / fixed CV, rather than a widened blanket tolerance.
+
+Run `Rscript scripts/pacific-cod-native.R [input-directory]`; only original DAT,
+CTL and starter files are required. A three-file directory without reports or
+an executable was tested. `sh scripts/pacific-cod-test.sh` regenerates executable
+comparisons; `sh scripts/pacific-cod-vignette.sh` renders the private HTML.
+
+There are 207 historical slots, including 178 active entries. **No native full
+cod fit or cod AD gradient is available yet.** Differentiate this integrated
+path, verify the zero-sum recruitment mapping and directional derivatives, then
+fit from the original starts with matched bounds/phases and convergence checks.
+Only then compare full-fit speed. Resident prediction plus objective (two
+population evaluations) currently takes a median 0.01965 s; fresh R takes 0.590 s.
+The 16.848 s SS3 full fit is a different workload, not a speed ratio.
+
+The r4ss bridge uses standalone native population coefficients for a conditional
+q/SD fit, then SS3 writes reports without refitting. It imports 67 time-series
+rows, with provenance explicitly marking the conditional scope. No direct
+native Report.sso writer, forecasts or uncertainty are implied.
+
+### Earlier checkpoints
+
 Current milestone: the supported 2019 halibut configuration has an integrated
 native full fit with reverse-mode AD; see HALIBUT-FULL-FIT.md. Earlier numbered
 entries record the narrower checkpoints that preceded it.

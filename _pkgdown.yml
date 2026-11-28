@@ -5,6 +5,12 @@ reference:
   - read_halibut
   - halibut_gradient
   - halibut_objective
+  - read_pacific_cod
+  - cod_predict
+  - cod_objective
+  - cod_population
+  - cod_biology
+  - normal_error_key
   - hybrid_step
   - pope_step
   - fleet_step

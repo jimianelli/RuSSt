@@ -1,5 +1,54 @@
 # Verified milestone — 2026-11-26
 
+## Standalone Pacific cod checkpoint
+
+`read_pacific_cod()`, `cod_predict()` and `cod_objective()` now evaluate the
+original 1977–2026 Pacific cod inputs without SS3-generated states or biological
+kernels. Native Richards cohort growth, frozen-CV normal keys, selection,
+fished equilibrium, early cohorts, same-year spawning/recruitment, hybrid F and
+all used length and length-conditioned age observations are connected.
+
+The guarded historical objective includes all applicable likelihood components,
+recruitment and standardized parameter-deviation penalties, initial-regime and
+selection soft-bound penalties. Its differences from high-precision SS3 totals
+are -4.37e-11 at original starts, -4.72e-12 at the full SS3 optimum and -4.09e-12
+at the conditional point. Population and observation evidence is in
+`docs/benchmarks/pacific-cod/*checks.csv` and
+`native-objective-observations.csv`. Three terminal young-age growth-table
+snapshot discrepancies are documented in the vignette and checked independently
+through printed SD / fixed CV, rather than a widened blanket tolerance.
+
+Run `Rscript scripts/pacific-cod-native.R [input-directory]`; only original DAT,
+CTL and starter files are required. A three-file directory without reports or
+an executable was tested. `sh scripts/pacific-cod-test.sh` regenerates executable
+comparisons; `sh scripts/pacific-cod-vignette.sh` renders the private HTML.
+
+There are 207 historical slots, including 178 active entries. **No native full
+cod fit or cod AD gradient is available yet.** Differentiate this integrated
+path, verify the zero-sum recruitment mapping and directional derivatives, then
+fit from the original starts with matched bounds/phases and convergence checks.
+Only then compare full-fit speed. Resident prediction plus objective (two
+population evaluations) currently takes a median 0.01965 s; fresh R takes 0.590 s.
+The 16.848 s SS3 full fit is a different workload, not a speed ratio.
+
+The r4ss bridge uses standalone native population coefficients for a conditional
+q/SD fit, then SS3 writes reports without refitting. It imports 67 time-series
+rows, with provenance explicitly marking the conditional scope. No direct
+native Report.sso writer, forecasts or uncertainty are implied.
+
+Validation: installed package checks passed 19 Rust tests and 658 R expectations
+with no failures, warnings or skips. Population comparisons cover 7,290 values;
+observation comparisons cover 6,357 processed predictions/losses. Negative controls
+change plus-size means by 0.000313 and initial equilibrium by 4001.55 numbers.
+Independent R checks retain equilibrium, recruitment, kernels and objective
+component equations. No executable gradient comparison has been performed.
+Source conventions: SS_biofxn.tpl cohort/plus growth and average age; SS_ALK.tpl
+first-year CV and normal keys; SS_timevaryparm.tpl bounded logit deviations;
+SS_selex.tpl pattern 24; SS_popdyn.tpl initialization and annual timing;
+SS_recruit.tpl robust BH; SS_objfunc.tpl catch, composition offsets and
+selection soft bounds (1048–1055, 1546–1575), pinned v3.30.26.
+
+
 Host: macOS arm64, R 4.6.1, Rust/Cargo 1.94.0, Apple Clang 21.0.0.
 All work is in `/Users/jim/Documents/ChatGPT/Rust/RuSSt` with its own `.git`.
 No neighboring repository was edited; no remote configured or pushed.
@@ -401,3 +450,12 @@ No complete nonlinear/native 559-parameter halibut fit is represented.
   the new module. Configure now enumerates every flat Rust source module into portable explicit
   Makevars prerequisites (without a GNU wildcard extension); the final check log confirms a release rebuild
   and the native beginning-of-year spawning-output check passes.
+
+Final checkpoint validation: `sh scripts/pacific-cod-test.sh` completed with the
+new standalone objective checks enabled. The updated r4ss bridge imported 67 rows;
+the embedded-resource Quarto HTML rendered and both plots were visually inspected.
+`sh scripts/package-check.sh` completed with zero errors, zero notes and the
+existing single compiled-code warning for Rust runtime `_exit`/`abort` symbols.
+`git diff --check` passed. The optional air/rustfmt formatting tools are absent;
+no system tooling was installed. All six new public topics are indexed in
+`_pkgdown.yml`; the pre-existing missing pkgdown site URL remains unchanged.

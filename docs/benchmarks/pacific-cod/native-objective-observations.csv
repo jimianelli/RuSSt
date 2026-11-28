@@ -1,0 +1,16 @@
+"point","metric","values","max_absolute","max_print_fraction","failures"
+"initial","length_processed_bins",1656,4.99239649065508e-07,0.999780794712198,0
+"initial","length_observation_losses",69,0.000123824420910523,0.584788100653334,0
+"initial","age_processed_bins",325,4.91152683190776e-07,0.999068498109144,0
+"initial","age_observation_losses",25,9.72328295461011e-05,0.50382358550686,0
+"initial","index_predictions",44,0.496586891880725,0.993082190003517,0
+"full-ss3","length_processed_bins",1656,4.93962110992285e-07,0.999341900092065,0
+"full-ss3","length_observation_losses",69,4.57879100101977e-05,0.739876227547816,0
+"full-ss3","age_processed_bins",325,4.90915831791172e-07,0.999123819071427,0
+"full-ss3","age_observation_losses",25,2.40338334425161e-05,0.443496616455102,0
+"full-ss3","index_predictions",44,3.889228592976,0.99464451782662,0
+"conditional-ss3","length_processed_bins",1656,4.99832364359021e-07,0.999630889812938,0
+"conditional-ss3","length_observation_losses",69,8.92735191513339e-05,0.511870322217782,0
+"conditional-ss3","age_processed_bins",325,4.964428896026e-07,0.99284442902185,0
+"conditional-ss3","age_observation_losses",25,5.77500623499816e-05,0.556892003986786,0
+"conditional-ss3","index_predictions",44,0.480975222541019,0.961822345542405,0

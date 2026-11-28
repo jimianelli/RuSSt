@@ -12,3 +12,4 @@ run=.local/external/ebspcod/conditional-ss3
 (cd "$run" && ./ss3 -nohess > run.log 2>&1)
 Rscript scripts/prepare-pacific-cod-compositions.R
 Rscript scripts/pacific-cod-analysis.R
+Rscript scripts/pacific-cod-objective.R

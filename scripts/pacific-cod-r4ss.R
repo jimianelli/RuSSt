@@ -5,6 +5,21 @@ stopifnot(packageVersion('r4ss') == '1.56.0')
 root <- '.local/external/ebspcod'
 x <- readRDS(file.path(root, 'native-results.rds'))[['conditional-ss3']]
 fit <- x$index_fit
+# Prefer the newly standalone native population when the integrated checkpoint
+# is available. This uses original observations, not report-derived coefficients.
+if (file.exists(file.path(root, 'objective-results.rds'))) {
+  library(RuSSt)
+  model <- readRDS(file.path(root, 'objective-results.rds'))[['conditional-ss3']]$model
+  prediction <- cod_predict(model)
+  observations <- model$observations$index
+  coefficient <- vapply(seq_len(nrow(observations)), function(i) {
+    y <- observations$year[i] - 1976
+    sum(prediction$numbers[y, ] * exp(-prediction$total_mortality[y, ] / 2) *
+          prediction$biology$age_selection[, 2, y]) + 1e-6
+  }, numeric(1))
+  fit <- fit_index_variance(coefficient, observations$obs, observations$se_log,
+    start = model$start[27:28], lower = model$lower[27:28], upper = model$upper[27:28])
+}
 run <- file.path(root, 'native-q-point-ss3')
 dir.create(run, showWarnings = FALSE)
 files <- c('BSPcod26_14.dat', 'MODEL_26.1.ctl', 'starter.ss',
@@ -33,6 +48,8 @@ stopifnot(status == 0L)
 replist <- r4ss::SS_output(run, covar = FALSE, forecast = FALSE,
                           verbose = FALSE, printstats = FALSE)
 stopifnot(nrow(replist$timeseries) > 50L)
+replist$russt_provenance <- list(scope = 'Conditional q/SD fit; SS3-generated reports',
+  full_native_fit = FALSE, estimates = fit$par)
 dir.create('.local/reports', showWarnings = FALSE)
 saveRDS(replist, '.local/reports/pacific-cod-native-conditional-r4ss.rds')
 cat('Imported SS3 reports evaluated at the native conditional q/SD fit:',

@@ -1,16 +1,12 @@
 ---
-title: "Pacific cod: extending RuSSt beyond halibut"
-subtitle: "A 50-year hybrid-F replay, length observations, and a matched conditional fit"
+title: "Pacific cod in RuSSt"
+subtitle: "Original inputs, native population and complete historical objective"
 format:
   html:
     toc: true
-    number-sections: true
     embed-resources: true
-    code-fold: false
     code-tools: true
-    theme: cosmo
 execute:
-  echo: true
   message: false
   warning: true
 ---
@@ -21,475 +17,205 @@ root <- normalizePath(if (file.exists('../DESCRIPTION')) '..' else '.')
 knitr::opts_knit$set(root.dir = root)
 .libPaths(c(file.path(root, '.local/library'), .libPaths()))
 library(RuSSt)
-previous <- setwd(root)
-source('scripts/pacific-cod-analysis.R')
-setwd(previous)
-base <- file.path(root, base)
-checks <- read.csv(file.path(base, 'checks.csv'))
-controls <- read.csv(file.path(base, 'negative-controls.csv'))
-estimates <- read.csv(file.path(base, 'conditional-estimates.csv'))
-timing <- read.csv(file.path(root, 'docs/benchmarks/pacific-cod/summary.csv'))
-raw <- read.csv(file.path(root, 'docs/benchmarks/pacific-cod/raw.csv'))
-manifest <- read.csv(file.path(root, 'docs/pacific-cod-manifest.csv'))
-original_header <- readLines(file.path(base, 'full-ss3/ss3.par'), n = 1)
-code <- readLines(file.path(root, 'src/rust/src/hybrid.rs'))
-show_rust <- function(first, last = first) {
-  a <- grep(first, code, fixed = TRUE)
-  b <- grep(last, code, fixed = TRUE)
+base <- file.path(root, '.local/external/ebspcod')
+results <- readRDS(file.path(base, 'objective-results.rds'))
+biology <- readRDS(file.path(base, 'biology-results.rds'))
+read_evidence <- function(name) read.csv(file.path(root, 'docs/benchmarks/pacific-cod', name))
+rust <- function(file, first, last) {
+  x <- readLines(file.path(root, 'src/rust/src', file))
+  a <- grep(first, x, fixed = TRUE); b <- grep(last, x, fixed = TRUE)
   stopifnot(length(a) == 1, length(b) == 1, b >= a)
-  cat('```rust\n', paste(code[a:b], collapse = '\n'), '\n```\n', sep = '')
+  cat('```rust\n', paste(x[a:b], collapse = '\n'), '\n```\n', sep = '')
 }
 ```
 
-## What works, and what is still conditional
+## Scope and runnable example
 
-This example uses the supplied **`~/Downloads/ebspcod`** assessment and executable.
-It runs the complete original **178-parameter-entry SS3 fit**, and exercises three
-new **installed native Rust** entry points: hybrid catch-conditioned fishing,
-composition projection, and a two-parameter conditional survey fit.
+The supplied `~/Downloads/ebspcod` inputs now drive a standalone native Rust
+population and complete historical objective for 1977–2026. Rust generates
+Richards cohort growth, length distributions, selection, fished initialization,
+spawning, recruitment, hybrid catch-conditioned fishing and composition predictions.
+It does **not** require SS3-generated numbers, recruitment or biological kernels.
 
-::: {.callout-important}
-## This is not yet a full native Pacific cod assessment fit
-
-Rust replays 1977–2026 with **SS3-supplied initial numbers, annual recruitment,
-and annual age-specific selection/weights/fecundity**. It computes F, Z, catches,
-survival, ageing and the plus group itself. The length test uses a supplied
-end-year age-length key. The conditional Rust fit estimates **only log q and
-extra survey SD**, with population coefficients held fixed.
-
-The original 178-entry SS3 fit and the Rust two-entry fit are different tasks.
-There is no native 178-entry timing or claimed full-objective parity in this
-vignette. Native Richards/cohort growth, time-varying growth/selection generation,
-initial fished equilibrium and the complete cod likelihood/penalty system are
-remaining work. Halibut's fitted model is not silently reused for cod.
-:::
-
-The model has one area, one annual season, one modeled sex, ages 0–14 with a
-14+ group, one fishery and one survey. Distinctive features include Richards
-growth, 2000–2026 growth deviations, length selectivity, hybrid F, initial fishing,
-age error, length-conditioned ages, and additional survey error.
-
-| Original active parameter family | Entries |
-|:---|---:|
-| Base growth | 4 |
-| Recruitment base/regime block | 2 |
-| Initial F | 1 |
-| Survey log q and extra SD | 2 |
-| Base and block length selection | 6 |
-| Early and main recruitment deviations | 64 |
-| Annual growth and selection deviations | 99 |
-| **Total in original SS3 fit** | **178** |
-
-## Files, executable and reproduction
-
-Original Downloads files are read/copied, never modified or run in place.
-All executable runs and detailed results are under ignored
-`.local/external/ebspcod`. The committed manifest pins five source files,
-including the user-supplied executable. Its report identifies
-**SS3 v3.30.26.00, fast(opt), ADMB 13.2**, compiled 29 October 2026. Its checksum
-is distinct from the official release binary used by earlier fixtures; the
-version header alone does not prove binary/source identity.
+There are 207 historical parameter slots: 178 active entries and 29 fixed.
+Fifteen unused fixed forecast entries are omitted. **The full native 178-entry
+optimizer and its automatic derivatives remain the next milestone.** The results
+below evaluate parameters estimated by SS3; they are not a full native fit.
+Halibut's gradient is not offered for this cod configuration.
 
 ```{r}
-#| label: tbl-cod-inputs
-#| tbl-cap: "Pinned input and executable SHA256 checksums."
-knitr::kable(manifest, row.names = FALSE)
+model <- read_pacific_cod(file.path(base, 'original'))
+prediction <- cod_predict(model)
+objective <- cod_objective(model)
+objective$components
 ```
 
-From this repository root, install/check the package and recreate references:
+Only the original DAT, CTL and starter are needed for these calls. This was also
+exercised in a directory containing exactly those three files, without an SS3
+executable or reports. The input adapter uses r4ss 1.44.0; modern report import
+runs in a separate R process with project-local r4ss 1.56.0.
 
-```bash
-sh scripts/check.sh
-sh scripts/pacific-cod-test.sh /Users/jim/Downloads/ebspcod
-Rscript scripts/benchmark-pacific-cod.R
-sh scripts/pacific-cod-vignette.sh
-open .local/reports/pacific-cod-vignette.html
-```
+## Equations and implementation
 
-Input parsing/control writing uses the existing r4ss 1.44.0 adapter; SS3 report
-sections are parsed by project helpers. No global tools/packages are installed.
-Rendering re-executes the installed native checks and conditional Rust fit,
-but uses previously recorded SS3 runs and benchmarks. It does not time Quarto.
-
-## Hybrid F: the first generalized population extension
-
-`hybrid_step()` supports arbitrary group/age/fleet dimensions. Unlike the
-halibut Pope model, fishing mortality is continuous and all fleets share
-
-$$
-Z_{g,a}=M_{g,a}+\sum_f F_f s^{dead}_{g,a,f},\qquad
-G(Z)=\frac{1-e^{-Z}}{Z}.
-$$ {#eq-cod-z}
-
-For each fleet, the initial midyear vulnerable retained biomass is
-$V_f=\sum_{g,a}N_{g,a}e^{-M_{g,a}/2}s^{ret,wt}_{g,a,f}$.
-The robust initial exploitation estimate is $u_f=C_f/(V_f+0.1C_f)$;
-a logistic blend towards 0.95 produces the initial
-$F_f=-\log(1-\widetilde u_f)$. The native source applies that equation:
+For an equilibrium cohort, $N_{a+1}=N_a\exp(-M-Fs_a)$, with the terminal
+age divided by $1-\exp(-M-Fs_A)$. Initialization uses the first fishery selection
+block and the initial recruitment regime, followed by early cohort deviations.
+The initial regime affects recruitment and its penalty; it does not replace the
+fixed virgin spawning reference $B_0$.
 
 ```{r}
-#| echo: false
 #| results: asis
-show_rust('let vulnerable=(0..cells).map(|k|n[k]*(-m[k]/2.0)',
-          'rates[f]=-(1.0-')
+rust('cod_population.rs', 'fn equilibrium(', 'fn dot(')
 ```
 
-The input configures five iterations: initialization followed by four tuning
-passes. Each pass rescales provisional fishing mortality by total target catch
-relative to current predicted catch, recomputes $G(Z)$, and updates fleet F:
+January spawning and age-zero settlement share the annual step in this SS3
+configuration. With $B^*=B+0.1$, the expected recruitment is
 
-$$
-\alpha=\frac{\sum_f C_f}{\sum_f\widehat C_f+0.0001},\quad
-Z^*=M+\alpha(Z-M),\quad
-F_f^*=\frac{C_f}{\sum_{g,a}N_{g,a}s^{ret,wt}_{g,a,f}G(Z^*_{g,a})+0.0001}.
-$$ {#eq-cod-hybrid}
+$$R_y=\frac{4hR_0 B^*_y}{B_0(1-h)+(5h-1)B^*_y}
+\exp(\gamma+\epsilon_y-\tfrac12\sigma_R^2 b_y).$$
 
-A second logistic blend approaches the configured maximum F of 3. These finite
-iterations need not match infeasible catches exactly; replacing them with a
-root solver would change the SS3 algorithm.
+This timing, the early-cohort mapping, bias ramp and fixed reference scaling are
+configuration-specific. They are not a generic annual lag convention.
+Baranov removals are $C_{y,a}=N_{y,a}F_ys_{y,a}(1-e^{-Z_{y,a}})/Z_{y,a}$,
+where $Z=M+Fs$. The native hybrid solver conditions on the observed annual catch.
+
+Growth follows cohort Richards curves, bounded-logit annual parameter deviations
+and the legacy plus-size initialization. Plus-size mixing uses **January numbers**;
+survivor-weighted mixing is detectably different. CV by age/subseason is frozen
+in the first year, matching this executable. Normal age-length and age-error keys
+absorb tails into the end bins. Fishery length predictions integrate annual catch
+exposure; survey predictions use midyear abundance. All 25 used age observations
+are conditioned on their configured length ranges before age-error projection.
+
+The objective includes softened catch losses, survey log-SD terms, offset
+multinomial length/age losses with addtocomp $10^{-6}$, adjusted sample sizes,
+recruitment and standardized deviation penalties, initial-regime penalty and
+selection soft-bound penalties. For positive-phase selection parameter $p$:
+
+$$-0.001\log\left[\frac{4(p-l+0.0001)(u-p+0.0001)}{(u-l)^2}\right].$$
+
+Unsupported priors, alternative configurations and observation options are rejected
+by the original-input reader rather than silently approximated. No native
+forecasts, uncertainty calculations or complete SS3 report writer are provided.
+
+## Executable comparisons
+
+The local supplied executable reports SS3 v3.30.26 fast(opt), ADMB 13.2.
+Its checksum and input hashes are pinned in `docs/pacific-cod-manifest.csv`;
+its full build identity is not established. Downloads originals are untouched.
+Three common parameter points are checked: original starts, full SS3 optimum,
+and the conditional survey fit point.
 
 ```{r}
-#| echo: false
-#| results: asis
-show_rust('for _ in 1..iters {', 'rates[f]=j*proposed+')
+totals <- do.call(rbind, lapply(names(results), function(n) {
+  z <- results[[n]]
+  data.frame(point=n, SS3=z$ss3_total, Rust=z$objective$value,
+             difference=z$total_difference)
+}))
+knitr::kable(totals, digits = 12)
 ```
 
-The solved mortality gives retained catch biomass, dead catch numbers and
-survivors:
-
-$$
-\widehat C_f=F_f\sum_{g,a}N_{g,a}s^{ret,wt}_{g,a,f}G(Z_{g,a}),\qquad
-C^N_{g,a,f}=N_{g,a}F_fs^{dead}_{g,a,f}G(Z_{g,a}),\qquad
-S_{g,a}=N_{g,a}e^{-Z_{g,a}}.
-$$ {#eq-cod-catch}
-
-Survivors age forward; both age-13 and age-14 survivors enter 14+.
-Next-January recruitment is supplied explicitly. Mixed fixed/tuned fleets,
-catch multipliers and multiple seasons are not yet supported by this function.
-
-A reproducible R call from the actual cod case is:
+These are complete historical objective comparisons for this guarded
+configuration. They are not general SS3 parity or executable gradient parity.
 
 ```{r}
-pt <- results$initial$point
-state <- matrix(results$initial$replay$numbers[1, ], nrow = 1)
-s <- as.numeric(pt$sel[pt$sel$Yr == 1977 & pt$sel$Fleet == 1 &
-                        pt$sel$Factor == 'Asel2', as.character(0:14)])
-w <- as.numeric(pt$sel[pt$sel$Yr == 1977 & pt$sel$Fleet == 1 &
-                        pt$sel$Factor == 'bodywt', as.character(0:14)])
-one_year <- hybrid_step(state, matrix(pt$m, 1, 15),
-  retained_biomass = array(s * w, c(1, 15, 1)),
-  dead_selectivity = array(s, c(1, 15, 1)),
-  observed_catch = 33335,
-  recruitment = results$initial$replay$numbers[2, 1],
-  max_f = 3, iterations = 5L)
-c(F = one_year$fishing_rates, retained_biomass = one_year$retained_catch)
+knitr::kable(read_evidence('standalone-population-checks.csv'), digits=7)
+knitr::kable(read_evidence('native-objective-observations.csv'), digits=7)
+knitr::kable(read_evidence('native-controls.csv'), digits=7)
 ```
 
-## Actual SS3 comparisons
+Population comparisons include true January and midyear numbers, equilibrium
+numbers, spawning output, recruitment and catches. Predictions and individual
+observation losses are checked against their applicable report-print bounds,
+including sums of separately printed bin contributions. Report precision is six
+significant digits; agreement within that precision is distinguished from the
+higher precision total objective comparison above.
 
-Both original-start and SS3-fitted states are checked, plus the separate
-conditional-fit state. Chained replay means each year starts from Rust's own
-preceding survivors, rather than resetting all age classes to SS3 each year.
-Only recruitment and the explicitly listed biology/selection kernels are supplied.
-Independent-year F checks additionally isolate accumulation from solver errors.
+Three terminal fitted young-age means in the printed growth table are reset
+after the age-length key is constructed. The actual native means (8.897302,
+4.754402 and 13.345453) differ from that table (8.90407, 4.45253 and 13.3556).
+These three are independently checked through printed key SD divided by the
+fixed young CV 0.2; all other 4,497 means use direct individual print bounds.
+Other biological kernel comparisons retain explicit scaled tolerances in the
+biology evidence table. This snapshot difference is not hidden by widening a
+blanket tolerance.
 
-```{r}
-#| label: tbl-cod-checks
-#| tbl-cap: "Native/executable comparisons. Diagnostic unconditioned-age rows are excluded here."
-verified <- checks[is.finite(checks$stated_tolerance), ]
-knitr::kable(verified, digits = 8, row.names = FALSE)
-```
-
-**`r sum(verified$values)` values** satisfy the stated tolerances, with
-**`r sum(verified$failures)` failures**. `max_scaled` is
-$|Rust-SS3|/\max(|SS3|,1)$, so it is absolute error below one and relative error
-above one. The replay threshold is $3\times10^{-5}$; independent-year F uses
-$10^{-5}$. These tolerances account for **six-significant-digit supplied inputs
-and accumulated replay error**, rather than claiming output-only print parity.
-The largest scaled discrepancy is **`r format(max(verified$max_scaled), digits=5)`**.
-Independent R tests separately check native algebra and exact special cases.
+## Population and observation plots
 
 ```{r}
-#| label: fig-cod-trajectories
-#| fig-cap: "Native conditional spawning output and catch-conditioned F at the SS3-fitted point. Symbols show SS3 values every fifth year."
-#| fig-alt: "Two panels show native spawning output and fishing mortality across 1977 to 2026, with overlapping SS3 reference points."
-#| fig-width: 10
-#| fig-height: 4
-r <- results[['full-ss3']]
+#| fig-cap: "Standalone Rust dynamics evaluated at the full SS3 fitted parameter point."
+#| fig-alt: "Annual spawning output, recruitment, and fishing mortality for 1977 through 2026."
+p <- biology[['full-ss3']]$standalone
 years <- 1977:2026
-sr <- r$point$sr[match(as.character(years), r$point$sr$Yr), ]
-old <- par(mfrow = c(1, 2), mar = c(4, 4, 1, 1))
-plot(years, r$replay$spawn, type = 'l', col = '#006699',
-     xlab = 'Year', ylab = 'Conditional spawning output')
-j <- seq(1, 50, by = 5)
-points(years[j], sr$SpawnBio[j], col = '#AA4400')
-plot(years, r$replay$rates, type = 'l', col = '#006699',
-     xlab = 'Year', ylab = 'Apical annual F')
-sr_f <- vapply(years, function(y) {
-  sel <- r$point$sel
-  sel[sel$Yr == y & sel$Factor == 'F', '14'] /
-    sel[sel$Yr == y & sel$Factor == 'Asel2' & sel$Fleet == 1, '14']
-}, numeric(1))
-points(years[j], sr_f[j], col = '#AA4400')
-legend('topleft', c('Rust conditional', 'SS3'), lty = c(1, 0), pch = c(NA, 1),
-       col = c('#006699', '#AA4400'), bty = 'n', cex = .8)
+old <- par(mfrow=c(3,1), mar=c(3,4,2,1))
+plot(years, p$spawning_output, type='l', ylab='Spawning output', xlab='')
+plot(years, p$recruitment, type='l', ylab='Recruitment', xlab='')
+plot(years, p$fishing_rates, type='l', ylab='F', xlab='Year')
 par(old)
 ```
 
-### Controls that expose mismatches
-
 ```{r}
-#| label: tbl-cod-controls
-#| tbl-cap: "Nonzero discrepancies from deliberately incorrect assumptions. These are controls, not acceptable differences."
-knitr::kable(controls, digits = 7, row.names = FALSE)
-```
-
-The checks explicitly distinguish January numbers, midyear numbers, survivors,
-and next-year entrants. Matching totals alone would miss these errors.
-
-## Length and age observation processing
-
-`composition_projection()` generalizes the earlier positive-bin age kernel.
-It accepts a supplied state-by-bin matrix $K$ that can combine selection,
-measurement error and bin aggregation, including raw zero observed bins:
-
-$$
-p_b^*=\sum_a x_aK_{ab},\quad
-p_b=\frac{p_b^*/\sum_j p_j^*+\delta}{1+B\delta},\quad
-o_b=\frac{o_b^{raw}/\sum_j o_j^{raw}+\delta}{1+B\delta},\quad
-\ell=N^{eff}\lambda\sum_{b:o_b>0}o_b\log(o_b/p_b).
-$$ {#eq-cod-composition}
-
-Here $\delta=10^{-6}$ and there is no tail compression in these cod inputs.
-The fishery length sample uses integrated catch exposure $x_a=N_aG(Z_a)$;
-the survey uses midyear abundance $x_a=N_ae^{-Z_a/2}$. A common midyear
-approximation for both fleets produces a measurable mismatch.
-
-```{r}
-#| echo: false
-#| results: asis
-show_rust('let mut p=(0..b).map', 'value*=cfg[1]')
-```
-
-The end-year length tests cover both fleets, 24 bins per observation, observed-data
-offset losses, and adjusted sample sizes of $0.445828N$ for the fishery and
-$0.222384N$ for the survey (floor 1). The **end-year ALK is supplied by SS3**;
-Rust performs selection-weighted projection and likelihood calculations.
-
-::: {.callout-note}
-## Snapshot timing matters
-
-The ordinary SS3 report's live ALK may reflect forecast/benchmark calculations;
-the terminal live fecundity vector can also differ after forecasting. Separate
-fixed-parameter reports disable forecasts/benchmarks to expose the historical
-end-year kernels. Their parameter file removes the now-unused forecast
-recruitment slots; historical parameters are preserved. The original full-fit
-inputs and reports remain separate. Using a forecast ALK as a 2026 ALK fails
-this comparison, especially when growth varies annually.
-:::
-
-```{r}
-#| label: fig-cod-lengths
-#| fig-cap: "2026 length compositions at the SS3-fitted point: Rust projection versus SS3 expected bins and observed bins."
-#| fig-alt: "Two panels compare fishery and survey length proportions. Native Rust curves overlap SS3 predictions; observed proportions are marked separately."
-#| fig-width: 10
-#| fig-height: 4
-old <- par(mfrow = c(1, 2), mar = c(4, 4, 2, 1))
-for (l in results[['full-ss3']]$lengths) {
-  plot(d$lbin_vector, l$output$prediction, type = 'l', col = '#006699',
-       xlab = 'Length bin (cm)', ylab = 'Proportion',
-       main = if (l$fleet == 1) 'Fishery' else 'Survey',
-       ylim = range(c(l$output$prediction, l$output$observed)))
-  points(d$lbin_vector, l$expected$Exp, col = '#AA4400', pch = 1)
-  points(d$lbin_vector, l$output$observed, col = '#555555', pch = 4)
-  legend('topright', c('Rust', 'SS3', 'Observed'),
-         col = c('#006699', '#AA4400', '#555555'),
-         lty = c(1, 0, 0), pch = c(NA, 1, 4), bty = 'n', cex = .8)
+#| fig-cap: "Native and SS3 expected composition bins at the full SS3 fitted parameter point."
+#| fig-alt: "Length and age predicted composition bins compared against SS3, with identity lines."
+z <- biology[['full-ss3']]
+o <- results[['full-ss3']]$objective
+old <- par(mfrow=c(1,2))
+for (kind in c('length', 'age')) {
+  rows <- z[[if (kind=='length') 'lengths' else 'ages']]
+  expected <- do.call(rbind, lapply(rows, function(x) x$expected$Exp))
+  plot(as.vector(expected), as.vector(o[[paste0(kind,'_prediction')]]),
+       xlab='SS3 predicted bin', ylab='Rust predicted bin', main=kind, pch=16, cex=.4)
+  abline(0,1,col='steelblue')
 }
 par(old)
 ```
 
-The 25 used age compositions are also projected with the reported age-error
-matrices. However, the current cod diagnostic uses **unconditioned age selection**,
-rather than exactly applying the 1.5–119.5 length bounds. Its differences are
-reported below and **excluded from the verified count**. The 1,038 negative-fleet
-age rows and 25 negative-fleet length rows are holdouts, not fitting observations.
+## Timing: distinguish evaluations from fits
 
 ```{r}
-#| label: tbl-cod-age-diagnostic
-#| tbl-cap: "Unconditioned age predictions: diagnostic differences, not verified likelihood parity."
-knitr::kable(checks[!is.finite(checks$stated_tolerance),
-  c('point', 'metric', 'values', 'max_absolute', 'max_scaled')], digits = 9, row.names = FALSE)
+knitr::kable(read_evidence('native-evaluation-summary.csv'), digits=6)
+knitr::kable(read_evidence('summary.csv'), digits=6)
 ```
 
-Exact length-conditioned age processing, all-year length kernels and the
-complete composition objective remain next steps. There is no use of observed
-SS3 expected bins as native predictions.
+The resident native workload performs **both prediction and complete objective**
+(two population evaluations). Fresh-process time includes R startup and input
+reading. The original complete SS3 fit took about 16.85 seconds; native evaluation
+took about 0.020 seconds resident and 0.59 seconds fresh. These are different
+workloads. **There is no full-fit speed ratio yet.** SS3 fixed-report timings also
+include output work that the native evaluator does not perform. Native full-fit
+speed must be measured after derivatives, parameter mapping and convergence
+criteria are verified.
 
-## A matched conditional fit in Rust and SS3
+## Using the result with r4ss
 
-The new `fit_index_variance()` estimates log q and nonnegative extra log SD:
-
-$$
-\widehat I_i=e^{\theta_q}A_i,\quad s_i=s_i^{input}+\eta,\quad
-\ell_I=\sum_i\left\{\tfrac12
- \left[\frac{\log I_i-\log A_i-\theta_q}{s_i}\right]^2+\log s_i\right\}.
-$$ {#eq-cod-index}
-
-**SDs add directly**, as in this SS3 option; adding variances in quadrature
-would fit another model. At fixed $\eta$, Rust computes bounded
-$\theta_q=\sum_iw_i\log(I_i/A_i)/\sum_iw_i$, $w_i=s_i^{-2}$, analytically.
-It then profiles extra SD using a grid and golden-section refinement, including
-both boundaries. This specialized fit does not use R optimization or claim to
-be a general AD population fit.
+The working bridge exports the native **conditional two-parameter q/SD fit** into
+a matching SS3 parameter file, invokes SS3 with `-nohess -stopph 0` to generate
+reports without refitting, and imports those reports with r4ss. The population
+coefficients now come from the standalone native model. This remains an
+SS3-assisted report bridge, not a direct native Report.sso implementation.
 
 ```{r}
-#| echo: false
-#| results: asis
-show_rust('let profile=|extra:f64|')
+# Run from the repository root in a fresh R process.
+status <- system2('Rscript', file.path(root, 'scripts/pacific-cod-r4ss.R'))
+stopifnot(status == 0L)
+replist <- readRDS(file.path(root, '.local/reports/pacific-cod-native-conditional-r4ss.rds'))
+replist$russt_provenance
+head(replist$timeseries)
 ```
 
-The SS3 comparator freezes growth, selection, initial F and recruitment
-deviations at control starts; it activates only the two original q/SD entries
-and disables soft bounds for a matching likelihood. Importantly, **fixing the
-recruitment deviations also switches off their SS3 bias adjustment**. Native
-coefficients therefore come from that conditional model's population, rather
-than reusing the original all-active population. This difference was detected
-and reconciled, not absorbed in a looser tolerance.
+The resulting object can be passed to compatible r4ss plotting functions, for
+example `r4ss::SSplotTimeseries(replist, print = FALSE)` in a session using the
+project-local modern r4ss. Its 67 time-series rows include SS3-generated derived
+quantities; they should not be presented as native forecasts or uncertainty.
 
-Both fits use the same original q/SD starts and bounds, and the same 44 used
-indices. Population and its preparation are fixed, explicitly conditional inputs.
-The Rust coefficients below are calculated from the chained native replay.
+## Reproduce and next priorities
 
-```{r}
-z <- results[['conditional-ss3']]
-conditional_fit <- fit_index_variance(z$coefficient,
-  z$observations$obs, z$observations$se_log,
-  start = ctl$Q_parms$INIT, lower = ctl$Q_parms$LO, upper = ctl$Q_parms$HI)
-conditional_fit$par
-knitr::kable(estimates, digits = 10, row.names = FALSE)
-stopifnot(max(abs(estimates$difference)) < 2e-6)
-```
+Run `sh scripts/check.sh`, then `sh scripts/pacific-cod-test.sh` to regenerate
+pinned executable evidence; run `Rscript scripts/benchmark-pacific-cod-native.R`
+and `sh scripts/pacific-cod-vignette.sh` for timings and this HTML.
+Private input files, executable, reports and rendered document stay under `.local`.
 
-The maximum estimate discrepancy is **`r format(max(abs(estimates$difference)), digits=5)`**,
-including uncertainty from six-digit supplied population kernels. Independent
-R profile/closed-form checks are in `tests/testthat/test-hybrid.R`.
-
-```{r}
-#| label: fig-cod-index-fit
-#| fig-cap: "Conditional survey fit with a fixed native-replayed population."
-#| fig-alt: "Observed survey indices and the native conditional fitted index curve over the observed years."
-plot(z$observations$year, z$observations$obs, pch = 1, col = '#555555',
-     xlab = 'Year', ylab = 'Survey index (input number units)')
-lines(z$observations$year, conditional_fit$prediction, col = '#006699')
-legend('topright', c('Observed', 'Native conditional fit'), pch = c(1, NA),
-       lty = c(0, 1), col = c('#555555', '#006699'), bty = 'n')
-```
-
-## Reading the native conditional fit with r4ss
-
-As in the halibut vignette, RuSSt does not yet write a complete SS3 report.
-The bridge below writes the **native q/SD estimates** into the matching
-conditional SS3 parameter file, evaluates it with `-stopph 0 -nohess` (no
-refitting), and imports those reports with r4ss. Other reported quantities
-still come from SS3; they are not evidence of native growth or forecasts.
-
-A fresh R process keeps the report reader separate from the older input adapter:
-
-```{r}
-stopifnot(system2('Rscript', 'scripts/pacific-cod-r4ss.R') == 0L)
-r4ss_result <- readRDS('.local/reports/pacific-cod-native-conditional-r4ss.rds')
-cat('Imported rows at native conditional estimates:', nrow(r4ss_result$timeseries), '\n')
-```
-
-The underlying import can also be run in a fresh R session:
-
-```{r}
-#| eval: false
-.libPaths(c(normalizePath('.local/r4ss-vignette-library'), .libPaths()))
-library(r4ss)
-replist <- SS_output('.local/external/ebspcod/native-q-point-ss3',
-                     covar = FALSE, forecast = FALSE)
-SS_plots(replist, plot = c(3, 11, 17), uncertainty = FALSE,
-         forecastplot = FALSE, png = TRUE, html = TRUE)
-```
-
-Use `sh scripts/prepare-vignette-r4ss.sh` to recreate the pinned local reader
-if necessary. The import above is executed; the additional full plotting-gallery
-call is an optional example. No covariance matrix or native forecast is implied.
-
-## The original SS3 full fit
-
-The supplied inputs are also fitted **without freezing scientific parameters**,
-from their original control starts. These are the actual SS3 diagnostics:
-
-```{r}
-cat(original_header, '\n')
-```
-
-The full objective includes catch and equilibrium catch, survey, all used length
-and age observations, recruitment/regime penalties, annual parameter deviations,
-and soft boundaries. RuSSt has not yet reproduced this full objective for cod.
-The full SS3 gradient is below its configured $10^{-4}$ criterion; no comparison
-with a nonexistent full native cod gradient is implied.
-
-## Timings and source length
-
-```{r}
-#| label: tbl-cod-timing
-#| tbl-cap: "Three measured batches per workflow. Rust timings use resident prepared inputs; SS3 timings include a fresh executable and reports."
-knitr::kable(timing, digits = 6, row.names = FALSE)
-```
-
-**No full-fit Rust-versus-SS3 speedup can be calculated yet.** The 178-entry SS3
-fit, two-entry fit and fixed-parameter runs are different workloads. The native
-replay excludes input parsing/kernel preparation; the native conditional fit
-excludes coefficient preparation and all other model components. Small Rust
-measurements average 20 replays or 1,000 conditional fits per batch; raw repetition
-counts are committed with the timing data. The source scripts and environment
-record allow rerunning these measurements.
-
-```{r}
-#| label: fig-cod-timing
-#| fig-cap: "Recorded workflow timings on a log scale; workloads differ and are not language-speed ratios."
-#| fig-alt: "Five separately labeled timing categories range from roughly one tenth of a millisecond for a conditional native fit to 17 seconds for a full SS3 fit."
-#| fig-width: 10
-old <- par(mar = c(5, 5, 2, 1))
-labels <- c('Full SS3 fit', 'Fixed SS3 reports', 'Conditional SS3 fit',
-            'Conditional Rust replay', 'Conditional Rust fit')
-plot(1:5, timing$median_seconds, log = 'y', xaxt = 'n', pch = 16,
-     xlab = '', ylab = 'Median elapsed seconds (log scale)', col = '#006699')
-axis(1, at = 1:5, labels = labels, cex.axis = .65)
-for (j in 1:5) segments(j, timing$minimum_seconds[j], j, timing$maximum_seconds[j])
-par(old)
-```
-
-```{r}
-#| label: tbl-cod-source
-#| tbl-cap: "Current physical source lines, including blanks/comments; compact formatting affects these counts."
-count <- function(label, files) data.frame(source = label, files = length(files),
-  physical_lines = sum(vapply(files, function(f) length(readLines(f)), integer(1))))
-knitr::kable(rbind(
-  count('Complete RuSSt Rust core', list.files('src/rust/src', '\\.rs$', full.names = TRUE)),
-  count('New hybrid/projection/conditional-index Rust module (subset)', 'src/rust/src/hybrid.rs'),
-  count('Pinned complete SS3 templates', list.files('.local/ss3/source', '\\.tpl$', full.names = TRUE))),
-  row.names = FALSE)
-```
-
-The SS3 templates cover many configurations, input/output, reference points and
-forecasts. External R/r4ss, Rust standard-library and ADMB framework source is
-excluded. Counts are not a measure of implemented feature equivalence.
-
-## Next native cod milestones
-
-1. Generate Richards cohort growth, frozen growth CVs, annual deviations and the
-   changing plus-group size distribution from inputs in Rust.
-2. Generate length selection and time blocks; reproduce fished initial equilibrium
-   and recruitment/regime/bias conventions without SS3-supplied states.
-3. Complete all-year length and exactly length-conditioned age likelihoods,
-   recruitment and parameter-deviation penalties, and soft bounds.
-4. Differentiate the integrated native objective, fit the original shared active
-   set, check common points and gradients, then benchmark commensurate full fits.
-
-The generalized native building blocks are installed and independently tested;
-none of these remaining features is silently delegated to R and called Rust.
+Next: differentiate this integrated cod path, verify directional derivatives and
+the main-recruitment zero-sum transform, then fit the original 178 active entries
+from the same starts with matched bounds/phases. Compare objective components,
+convergence and repeatable full-fit wall times before making a speed claim.
