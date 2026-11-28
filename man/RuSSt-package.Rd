@@ -6,7 +6,7 @@
 \alias{RuSSt-package}
 \title{RuSSt: Native Rust Building Blocks for Stock Synthesis}
 \description{
-An experimental annual age-structured stock model implemented in Rust and called directly from R. Provides a deterministic synthetic fixture, Baranov catch, an explicit plus group, and a lognormal objective. This is a first verification slice toward Stock Synthesis parity, not an SS3 replacement.
+Experimental stock assessment models with a native Rust computational core and an R interface. Provides annual age-structured models, configuration-specific Pacific halibut fitting, and Pacific cod historical fitting with reverse-mode automatic differentiation. Includes independent synthetic and pinned Stock Synthesis comparisons. Not a general Stock Synthesis replacement.
 }
 \author{
 \strong{Maintainer}: Jim Ianelli \email{jim.ianelli@noaa.gov}

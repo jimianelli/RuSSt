@@ -1,0 +1,4 @@
+"point","entries","maximum_uncorrected_difference","maximum_corrected_difference","outside_print_bound","outside_print_plus_2e8"
+"full-ss3",178,4.62326238742619e-06,1.4599882192833e-09,66,0
+"initial",178,0.0436515783367213,0.0436518794231233,0,0
+"native-fit",178,4.62321843528851e-06,9.65610795851033e-10,78,0

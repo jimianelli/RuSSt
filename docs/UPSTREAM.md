@@ -57,3 +57,14 @@ https://github.com/admb-project/admb/blob/admb-13.2/src/linad99/mfexpcon.cpp
 and `cumdist.cpp` / `vcumdist.cpp` in that directory. The original RuSSt code
 remains CC0; neighboring GPL model/AD implementations were read as references
 and are neither copied nor dependencies of RuSSt.
+
+
+## Pacific cod gradient-coordinate convention
+
+ADMB 13.2 `src/linad99/boundfun.cpp` (inspected locally, upstream tag above)
+uses a sine-bound transform and a Bard boundary penalty with coefficient
+`1e-6/(upper-lower)`. Its derivative contributes to SS3's printed optimizer
+gradients although it is absent from SS3's reported historical objective.
+Equations and verification, including the recruitment zero-sum tangent, are in
+[PACIFIC-COD-FIT.md](PACIFIC-COD-FIT.md). The independent RuSSt reverse engine
+is used, not ADMB linkage. Existing BSD notice is retained in the package.

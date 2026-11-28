@@ -1,6 +1,6 @@
 ---
 title: "Pacific cod in RuSSt"
-subtitle: "Original inputs, native population and complete historical objective"
+subtitle: "A full 178-entry native fit, automatic derivatives and matched SS3 timings"
 format:
   html:
     toc: true
@@ -20,6 +20,9 @@ library(RuSSt)
 base <- file.path(root, '.local/external/ebspcod')
 results <- readRDS(file.path(base, 'objective-results.rds'))
 biology <- readRDS(file.path(base, 'biology-results.rds'))
+fit <- readRDS(file.path(base,'native-full-fit.rds'))
+fit_comparison <- readRDS(file.path(base,'full-fit-comparison.rds'))
+stopifnot(fit$converged)
 read_evidence <- function(name) read.csv(file.path(root, 'docs/benchmarks/pacific-cod', name))
 rust <- function(file, first, last) {
   x <- readLines(file.path(root, 'src/rust/src', file))
@@ -37,11 +40,13 @@ Richards cohort growth, length distributions, selection, fished initialization,
 spawning, recruitment, hybrid catch-conditioned fishing and composition predictions.
 It does **not** require SS3-generated numbers, recruitment or biological kernels.
 
-There are 207 historical parameter slots: 178 active entries and 29 fixed.
-Fifteen unused fixed forecast entries are omitted. **The full native 178-entry
-optimizer and its automatic derivatives remain the next milestone.** The results
-below evaluate parameters estimated by SS3; they are not a full native fit.
-Halibut's gradient is not offered for this cod configuration.
+There are 207 historical parameter slots: **178 active entries** and 29 fixed.
+The 50 main recruitment deviations have a zero-sum constraint, giving 177
+independent directions. Fifteen unused fixed forecast entries are omitted.
+**The full native fit and reverse-mode derivatives now work for this guarded
+configuration**, starting from the same original values as SS3. No SS3-fitted
+states or parameter values initialize the Rust optimizer. The historical
+objective agrees; this is not a general SS3 conversion or uncertainty calculation.
 
 ```{r}
 model <- read_pacific_cod(file.path(base, 'original'))
@@ -49,6 +54,16 @@ prediction <- cod_predict(model)
 objective <- cod_objective(model)
 objective$components
 ```
+
+```{r}
+#| eval: false
+# Runs the complete optimizer in Rust (about 46 seconds on this Mac).
+fit <- fit_pacific_cod(model)
+stopifnot(fit$converged)
+prediction <- cod_predict(model, fit$parameters)
+gradient <- cod_gradient(model, fit$parameters)
+```
+
 
 Only the original DAT, CTL and starter are needed for these calls. This was also
 exercised in a directory containing exactly those three files, without an SS3
@@ -98,6 +113,50 @@ Unsupported priors, alternative configurations and observation options are rejec
 by the original-input reader rather than silently approximated. No native
 forecasts, uncertainty calculations or complete SS3 report writer are provided.
 
+## Automatic differentiation and constraints
+
+`cod_gradient()` differentiates the integrated historical objective using the
+original RuSSt reverse-mode engine. An audited specialization is generated from
+the verified scalar cod kernels; `scripts/check.sh` checks that the generated
+source is current. The scalar evaluator and independent R checks remain in place.
+A single-node CDF primitive differentiates the actual polynomial and robust
+exponential used by the model. It reduces the tape from about 30.3 million to
+13.7 million nodes without changing the objective. At exactly zero, the CDF uses
+the nonnegative branch derivative, matching ADMB's convention.
+
+```{r}
+#| results: asis
+rust('cod_gradient.rs', ' Reverse::begin();', ' let v=out[11];let(g,nodes)=v.backward(207);')
+```
+
+For main recruitment, the feasible tangent derivative is
+$g_i-\bar g$. ADMB's printed gradients use internal sine-bound coordinates,
+so the conversion factor is $\pi\sqrt{(p-l)(u-p)}/2$.
+They also contain the derivative of an algorithmic Bard boundary penalty,
+
+$$P(p)=-\frac{10^{-6}}{u-l}\log\left[4\frac{p-l}{u-l}\frac{u-p}{u-l}\right].$$
+
+This term is absent from SS3's reported historical objective. Rust differentiates
+and minimizes that reported objective. The comparison adds the boundary
+derivative explicitly before comparing printed ADMB gradients. Omitting it
+explains a $4.6\times10^{-6}$ residual at the SS3 optimum; after correction the
+maximum discrepancy is about $1.5\times10^{-9}$. See ADMB 13.2
+`src/linad99/boundfun.cpp` for the barrier and `vcumdist.cpp` for the CDF.
+
+```{r}
+knitr::kable(read_evidence('gradient-native-summary.csv'), digits=10)
+knitr::kable(read_evidence('gradient-executable-summary.csv'), digits=10)
+knitr::kable(read_evidence('gradient-controls.csv'), digits=10)
+```
+
+Centered differences check every active feasible direction at starts and at the
+SS3 optimum using three step sizes. The summary shows the finest step; detailed
+checks stay local. At the original starts all corrected executable comparisons
+pass individual six-significant-digit print bounds. Near stationarity, tiny
+printed gradients need an explicitly stated absolute allowance of $2\times10^{-8}$
+in addition to print bounds; this is not a claim of printed-bit gradient identity.
+Controls detect omitted zero-sum projection, internal scaling and boundary terms.
+
 ## Executable comparisons
 
 The local supplied executable reports SS3 v3.30.26 fast(opt), ADMB 13.2.
@@ -116,7 +175,8 @@ knitr::kable(totals, digits = 12)
 ```
 
 These are complete historical objective comparisons for this guarded
-configuration. They are not general SS3 parity or executable gradient parity.
+configuration. Derivatives are checked separately above; neither establishes
+general SS3 parity.
 
 ```{r}
 knitr::kable(read_evidence('standalone-population-checks.csv'), digits=7)
@@ -140,25 +200,60 @@ Other biological kernel comparisons retain explicit scaled tolerances in the
 biology evidence table. This snapshot difference is not hidden by widening a
 blanket tolerance.
 
+## Full fitting from matched starts
+
+Both fits use the original 178 active entries, input bounds and activation phases,
+the same observations and historical equations, and the final $10^{-4}$ gradient
+criterion. Native projected inverse-BFGS runs entirely in Rust and enforces the
+box/zero-sum intersection. Early phase criteria are 10 for phases 1–2 and 1 before
+the final phase. The optimizers and budgets differ: SS3 uses 100 evaluations in
+early phases and 10,000 in the last; Rust permits 1,000 iterations per phase and
+uses curvature probes. No Hessian or uncertainty calculation is requested.
+The native fit excludes ADMB's tiny algorithmic boundary barrier; its historical
+objective and final SS3 gradient at the native solution are checked explicitly.
+
+```{r}
+knitr::kable(read_evidence('full-fit-comparison.csv'), digits=12)
+knitr::kable(read_evidence('full-fit-components.csv'), digits=10)
+knitr::kable(read_evidence('full-fit-predictions.csv'), digits=9)
+knitr::kable(fit$phases, digits=8)
+j <- c(2,3,4,5,20,25,26,27,28,29,31,35,37,41,42)
+knitr::kable(data.frame(parameter=names(fit$parameters)[j],
+  SS3=results[['full-ss3']]$parameters[j],Rust=fit$parameters[j],
+  difference=fit$parameters[j]-results[['full-ss3']]$parameters[j]),digits=10)
+```
+
+The largest fitted parameter difference is about $3.15\times10^{-6}$. Native
+spawning and recruitment predictions differ from the validated SS3 fitted-point
+replay by less than $1.1\times10^{-6}$ on the reported scaled metric. These are
+fit differences, distinct from same-point report-print checks. A fresh SS3 run
+at the native estimates also meets the input gradient criterion and matches
+the native objective to about $4\times10^{-12}$.
+
 ## Population and observation plots
 
 ```{r}
-#| fig-cap: "Standalone Rust dynamics evaluated at the full SS3 fitted parameter point."
+#| fig-cap: "Native full fit (solid) and validated SS3 fitted-point replay (dashed)."
 #| fig-alt: "Annual spawning output, recruitment, and fishing mortality for 1977 through 2026."
-p <- biology[['full-ss3']]$standalone
+p <- fit_comparison$prediction
+b <- fit_comparison$reference_prediction
 years <- 1977:2026
 old <- par(mfrow=c(3,1), mar=c(3,4,2,1))
 plot(years, p$spawning_output, type='l', ylab='Spawning output', xlab='')
+lines(years,b$spawning_output,lty=2,col='steelblue')
+legend('topright',c('Native fit','SS3 fitted-point replay'),lty=c(1,2),col=c('black','steelblue'),bty='n')
 plot(years, p$recruitment, type='l', ylab='Recruitment', xlab='')
+lines(years,b$recruitment,lty=2,col='steelblue')
 plot(years, p$fishing_rates, type='l', ylab='F', xlab='Year')
+lines(years,b$fishing_rates,lty=2,col='steelblue')
 par(old)
 ```
 
 ```{r}
-#| fig-cap: "Native and SS3 expected composition bins at the full SS3 fitted parameter point."
+#| fig-cap: "Native full-fit composition bins versus the SS3 fitted-point bins."
 #| fig-alt: "Length and age predicted composition bins compared against SS3, with identity lines."
 z <- biology[['full-ss3']]
-o <- results[['full-ss3']]$objective
+o <- fit$objective
 old <- par(mfrow=c(1,2))
 for (kind in c('length', 'age')) {
   rows <- z[[if (kind=='length') 'lengths' else 'ages']]
@@ -170,52 +265,90 @@ for (kind in c('length', 'age')) {
 par(old)
 ```
 
-## Timing: distinguish evaluations from fits
+## Timing: full fits and individual evaluations
 
 ```{r}
+knitr::kable(read_evidence('full-fit-summary.csv'), digits=6)
+knitr::kable(read_evidence('full-fit-raw.csv'), digits=8)
+knitr::kable(read_evidence('full-fit-environment.csv'))
 knitr::kable(read_evidence('native-evaluation-summary.csv'), digits=6)
-knitr::kable(read_evidence('summary.csv'), digits=6)
 ```
 
-The resident native workload performs **both prediction and complete objective**
-(two population evaluations). Fresh-process time includes R startup and input
-reading. The original complete SS3 fit took about 16.85 seconds; native evaluation
-took about 0.020 seconds resident and 0.59 seconds fresh. These are different
-workloads. **There is no full-fit speed ratio yet.** SS3 fixed-report timings also
-include output work that the native evaluator does not perform. Native full-fit
-speed must be measured after derivatives, parameter mapping and convergence
-criteria are verified.
+```{r}
+#| fig-cap: "Three sequential fresh-process full-fit timings per implementation."
+#| fig-alt: "Rust through fresh R takes about 46 seconds; SS3 takes about 17 seconds."
+timing <- read_evidence('full-fit-summary.csv')
+raw <- read_evidence('full-fit-raw.csv')
+pos <- barplot(timing$median_seconds,names.arg=c('Rust through R','SS3'),
+               ylab='Full workflow seconds',col=c('steelblue','gray60'),ylim=c(0,55))
+for(i in seq_len(nrow(timing))) {
+  z <- raw$elapsed_seconds[raw$implementation==timing$implementation[i]]
+  points(rep(pos[i],length(z)),z,pch=16)
+}
+```
+
+Median fresh-process time is **46.58 seconds for Rust through R and 16.607 seconds
+for SS3**: Rust currently takes about **2.80 times as long**. Both complete the
+historical fit from original starts and satisfy the final gradient criterion.
+This is a measured workflow comparison, not a general Rust-versus-ADMB language
+claim. Rust includes R startup, input preparation and RDS saving; SS3 includes
+its standard reports, benchmarks and forecasts. Neither requests a Hessian.
+The native-only fit portion and all repetitions are retained in the raw table.
+The earlier 0.020-second population/objective evaluation is not a full-fit time.
+The reverse tape and repeated growth/population passes are performance targets.
+
+## Source size and scope
+
+```{r}
+knitr::kable(read_evidence('source-size.csv'))
+```
+
+These physical line counts depend strongly on formatting. Handwritten Rust
+includes the other package models; the generated cod AD specialization is listed
+separately. The inspected SS3 templates are **a subset**, not a full source or
+ADMB-library count. No conversion-completion percentage follows from this table.
 
 ## Using the result with r4ss
 
-The working bridge exports the native **conditional two-parameter q/SD fit** into
-a matching SS3 parameter file, invokes SS3 with `-nohess -stopph 0` to generate
-reports without refitting, and imports those reports with r4ss. The population
-coefficients now come from the standalone native model. This remains an
-SS3-assisted report bridge, not a direct native Report.sso implementation.
+The bridge now defaults to the **full 178-entry native fit**. It exports all
+native historical parameters into a matching SS3 parameter file, requests a
+fixed-point gradient/report evaluation, and imports the reports with project-local
+r4ss 1.56.0. The round trip checks all 207 values at parameter-file print precision.
+SS3's optimization trace stays at iteration zero; its framework reports two
+iterations, so the reported iteration count alone is not used to infer a refit.
+
+**r4ss compatibility still relies on the external SS3 executable and its report
+writer.** RuSSt does not directly write a complete Report.sso. Native parameter
+estimates and historical dynamics are Rust results; SS3-generated derived
+quantities and forecasts are not native uncertainty or forecast outputs.
 
 ```{r}
 # Run from the repository root in a fresh R process.
 status <- system2('Rscript', file.path(root, 'scripts/pacific-cod-r4ss.R'))
 stopifnot(status == 0L)
-replist <- readRDS(file.path(root, '.local/reports/pacific-cod-native-conditional-r4ss.rds'))
+replist <- readRDS(file.path(root, '.local/reports/pacific-cod-native-full-r4ss.rds'))
 replist$russt_provenance
 head(replist$timeseries)
 ```
 
-The resulting object can be passed to compatible r4ss plotting functions, for
+To reproduce the earlier two-parameter bridge, use
+`Rscript scripts/pacific-cod-r4ss.R --conditional`. The resulting full-fit object
+can be passed to compatible r4ss plotting functions, for
 example `r4ss::SSplotTimeseries(replist, print = FALSE)` in a session using the
 project-local modern r4ss. Its 67 time-series rows include SS3-generated derived
 quantities; they should not be presented as native forecasts or uncertainty.
 
 ## Reproduce and next priorities
 
-Run `sh scripts/check.sh`, then `sh scripts/pacific-cod-test.sh` to regenerate
-pinned executable evidence; run `Rscript scripts/benchmark-pacific-cod-native.R`
-and `sh scripts/pacific-cod-vignette.sh` for timings and this HTML.
-Private input files, executable, reports and rendered document stay under `.local`.
+Run `sh scripts/check.sh`, then `sh scripts/pacific-cod-test.sh` for the earlier
+fixed-point checks. Run `Rscript scripts/check-pacific-cod-gradient.R`,
+`Rscript scripts/benchmark-pacific-cod-fit.R 3`, and
+`Rscript scripts/compare-pacific-cod-fit.R` to reproduce the gradient, fit and
+timing evidence. `Rscript scripts/fit-pacific-cod.R` runs one installed native fit.
+`sh scripts/pacific-cod-vignette.sh` renders this HTML. Inputs, parameter tables,
+executables, detailed outputs and rendered HTML remain private under `.local`.
 
-Next: differentiate this integrated cod path, verify directional derivatives and
-the main-recruitment zero-sum transform, then fit the original 178 active entries
-from the same starts with matched bounds/phases. Compare objective components,
-convergence and repeatable full-fit wall times before making a speed claim.
+Next priorities are reducing the AD tape and repeated biology work, adding native
+Hessian/uncertainty support, and expanding guarded input configurations. A direct
+native r4ss report writer remains separate work. This checkpoint stays local for
+review; it has not been pushed.

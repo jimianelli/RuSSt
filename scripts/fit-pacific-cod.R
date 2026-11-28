@@ -1,0 +1,26 @@
+# Installed-package full native fit; original files are read without modification.
+library(RuSSt)
+args <- commandArgs(TRUE)
+input <- if(length(args)) args[1] else '.local/external/ebspcod/original'
+output <- if(length(args)>1) args[2] else '.local/external/ebspcod/native-full-fit.rds'
+model <- read_pacific_cod(input)
+stopifnot(sum(model$phase>0)==178L)
+tolerance <- .0001
+lines <- readLines(file.path(input,'starter.ss'))
+line <- grep('converge_criterion:',lines,fixed=TRUE)
+stopifnot(length(line)==1L)
+tolerance <- scan(text=sub('#.*','',lines[line]),quiet=TRUE)
+timing <- system.time(fit <- fit_pacific_cod(model,tolerance=tolerance))
+fit$elapsed <- unname(timing['elapsed'])
+fit$tolerance <- tolerance
+fit$objective <- cod_objective(model,fit$parameters)
+fit$gradient <- cod_gradient(model,fit$parameters)
+stopifnot(abs(fit$value-fit$objective$value)<1e-8,
+          max(abs(fit$parameters[model$phase<=0]-model$start[model$phase<=0]))==0,
+          abs(sum(fit$parameters[59:108]))<1e-10)
+dir.create(dirname(output),recursive=TRUE,showWarnings=FALSE)
+saveRDS(fit,output)
+options(digits=15)
+print(fit[c('value','initial_value','iterations','value_evaluations',
+            'gradient_evaluations','max_internal_gradient','converged','elapsed','phases')])
+if(!fit$converged) stop('Native fit did not meet the requested final gradient criterion; saved diagnostics are not a converged fit.')

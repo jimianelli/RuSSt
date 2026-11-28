@@ -8,6 +8,9 @@ for (batch in 1:3) {
   })[['elapsed']] / 20
   rows[[length(rows) + 1L]] <- data.frame(method = 'Native prediction + full objective, resident R',
                                         batch, seconds = elapsed, repetitions = 20)
+  elapsed <- system.time(for (i in 1:10) gradient <- cod_gradient(m))[['elapsed']]/10
+  rows[[length(rows)+1L]] <- data.frame(method='Native value + reverse gradient, resident R',
+    batch,seconds=elapsed,repetitions=10)
   elapsed <- system.time(status <- system2('Rscript', 'scripts/pacific-cod-native.R',
     stdout = '.local/cod-native-benchmark-run.log', stderr = '.local/cod-native-benchmark-error.log'))[['elapsed']]
   stopifnot(status == 0L)

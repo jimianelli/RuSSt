@@ -4,8 +4,8 @@ Version: 0.0.1
 Authors@R: person("Jim", "Ianelli", role = c("aut", "cre"), email = "jim.ianelli@noaa.gov")
 Description: Experimental stock assessment models with a native Rust
     computational core and an R interface. Provides annual age-structured
-    models, configuration-specific Pacific halibut fitting, and fixed-parameter
-    Pacific cod population and historical objective evaluation. Includes
+    models, configuration-specific Pacific halibut fitting, and Pacific cod
+    historical fitting with reverse-mode automatic differentiation. Includes
     independent synthetic and pinned Stock Synthesis comparisons. Not a
     general Stock Synthesis replacement.
 License: CC0

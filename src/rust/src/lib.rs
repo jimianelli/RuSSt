@@ -472,3 +472,9 @@ mod tests {
         assert!(simulate(&x).is_err());
     }
 }
+
+mod cod_ad;
+
+mod cod_gradient;
+
+mod cod_fit;

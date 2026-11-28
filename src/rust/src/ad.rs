@@ -59,3 +59,57 @@ impl Scalar for Reverse{
  }
  #[test]fn unused_and_zero_constants(){Reverse::begin();let x=Reverse::input(3.0);let _=Reverse::input(8.0);let z=x*0.0+x;let(g,_)=z.backward(2);assert_eq!(g,vec![1.0,0.0]);}
 }
+
+// Scalar operations used by the cod model. Branches inspect primal values;
+// active arithmetic retains both base and exponent dependencies.
+impl Reverse {
+ pub fn exp_m1(self)->Self { Self::operation(self.value.exp_m1(),self,self.value.exp(),Self::constant(0.0),0.0) }
+ pub fn powf(self,b:Self)->Self { let v=self.value.powf(b.value); Self::operation(v,self,b.value*self.value.powf(b.value-1.0),b,v*self.value.ln()) }
+ pub fn is_finite(self)->bool {self.value.is_finite()}
+ pub fn fract(self)->Self {Self::constant(self.value.fract())}
+ pub fn floor(self)->Self {Self::constant(self.value.floor())}
+ pub fn max(self,b:Self)->Self {if self.value>=b.value {self}else{b}}
+}
+impl PartialEq for Reverse {fn eq(&self,b:&Self)->bool{self.value==b.value}}
+impl PartialOrd for Reverse {fn partial_cmp(&self,b:&Self)->Option<std::cmp::Ordering>{self.value.partial_cmp(&b.value)}}
+impl<'a> Sum<&'a Reverse> for Reverse {fn sum<I:Iterator<Item=&'a Reverse>>(it:I)->Self{it.copied().sum()}}
+
+macro_rules! borrowed {($trait:ident,$method:ident)=>{
+ impl $trait<Reverse> for &Reverse {type Output=Reverse;fn $method(self,b:Reverse)->Reverse{(*self).$method(b)}}
+ impl $trait<&Reverse> for Reverse {type Output=Reverse;fn $method(self,b:&Reverse)->Reverse{self.$method(*b)}}
+ impl $trait<&Reverse> for &Reverse {type Output=Reverse;fn $method(self,b:&Reverse)->Reverse{(*self).$method(*b)}}
+};}
+borrowed!(Add,add);borrowed!(Sub,sub);borrowed!(Mul,mul);borrowed!(Div,div);
+// One reverse node for the ADMB-compatible CDF polynomial. Its local
+// derivative differentiates the polynomial and robust exp, not an exact-normal
+// approximation; this removes millions of scalar tape nodes from cod ALKs.
+impl Reverse {
+ pub fn cod_cdf(self)->Self {
+  let x=self.value;let a=x.abs();let t=1.0/(1.0+0.2316419*a);
+  let polynomial=0.319381530+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429)));
+  let (e,de)=guarded_exp(-x*x/2.0);
+  let tail=0.3989422804*e*t*polynomial;
+  let prime=0.319381530+t*(-2.0*0.356563782+t*(3.0*1.781477937+t*(-4.0*1.821255978+t*5.0*1.330274429)));
+  let derivative=0.3989422804*(de*a*t*polynomial+e*0.2316419*t*t*prime);
+  Self::operation(if x>=0.0{1.0-tail}else{tail},self,derivative,Self::constant(0.0),0.0)
+ }
+}
+
+#[cfg(test)] mod cod_primitive_tests {
+ use super::*;
+ #[test] fn cdf_primitive_derivative_and_tails(){
+  for x in [-100.0,-4.0,-0.2,0.2,1.0,15.0,100.0]{
+   Reverse::begin();let y=Reverse::input(x).cod_cdf();let(g,_)=y.backward(1);
+   let h=1e-5;let fd=(crate::cod_biology::cdf(x+h)-crate::cod_biology::cdf(x-h))/(2.0*h);
+   assert!((g[0]-fd).abs()<1e-9);
+   assert_eq!(y.value,crate::cod_biology::cdf(x));
+  }
+  Reverse::begin();let y=Reverse::input(0.0).cod_cdf();let(g,_)=y.backward(1);
+  assert!((g[0]-0.39894484309542794).abs()<1e-12);
+ }
+ #[test] fn variable_power_chain_rule(){
+  Reverse::begin();let x=Reverse::input(2.3);let b=Reverse::input(1.7);let y=x.powf(b);let(g,_)=y.backward(2);
+  assert!((g[0]-1.7*2.3_f64.powf(0.7)).abs()<1e-12);
+  assert!((g[1]-2.3_f64.powf(1.7)*2.3_f64.ln()).abs()<1e-12);
+ }
+}

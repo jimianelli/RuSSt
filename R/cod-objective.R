@@ -7,8 +7,9 @@
 #' @details This uses the configuration-specific r4ss 1.44 input adapter. It
 #'   supports only the guarded annual 1977--2026, one-sex Richards/Pope-hybrid
 #'   cod configuration. Growth, selection, initialization, recruitment and the
-#'   historical objective subsequently run in Rust. It does not fit the complete
-#'   parameter vector or provide AD, uncertainty or forecasts.
+#'   historical objective subsequently run in Rust. It does not calculate
+#'   uncertainty or forecasts. Use [fit_pacific_cod()] for estimation and
+#'   [cod_gradient()] for reverse derivatives.
 #' @export
 read_pacific_cod <- function(path) {
   if (!requireNamespace('r4ss', quietly = TRUE)) stop('read_pacific_cod requires r4ss.')
@@ -144,9 +145,11 @@ read_pacific_cod <- function(path) {
 #' @details This evaluates the supported case only, with unit observation
 #'   lambdas, no parameter priors, the input's normal deviation penalties and
 #'   selection soft boundaries. Forecast-only parameters and calculations are
-#'   excluded. No automatic derivatives, optimizer, covariance or uncertainty
-#'   calculation is exposed; this fixed-parameter path must not be passed to
-#'   the unrelated annual or halibut analytic-gradient routines.
+#'   excluded. Use [cod_gradient()] and [fit_pacific_cod()] for native
+#'   derivatives and fitting. The objective excludes ADMB's tiny optimizer
+#'   boundary barrier, which contributes to its printed gradients. No covariance
+#'   or uncertainty calculation is exposed. Annual and halibut gradients do not
+#'   apply to this model.
 #' @export
 cod_objective <- function(model, parameters = model$start) {
   p <- .checked_cod_parameters(model, parameters)

@@ -27,7 +27,11 @@ extern void russt_cod_biology(double*,double*,double*,double*,int*,double*,int*)
 extern void russt_normal_key(int*,int*,double*,double*,double*,double*,int*);
 extern void russt_cod_population(double*,double*,double*,double*,double*,double*,double*,int*,double*,int*);
 extern void russt_cod_objective(int*,double*,double*,double*,double*,double*,double*,double*,double*,int*,double*,int*);
+extern void russt_cod_gradient(int*,double*,double*,double*,double*,int*);
+extern void russt_cod_fit(int*,double*,double*,double*,double*,int*,double*,double*,double*,int*);
 static const R_CMethodDef methods[] = {
+  {"russt_cod_fit", (DL_FUNC) &russt_cod_fit, 10, NULL},
+  {"russt_cod_gradient", (DL_FUNC) &russt_cod_gradient, 6, NULL},
   {"russt_cod_objective", (DL_FUNC) &russt_cod_objective, 12, NULL},
   {"russt_cod_population", (DL_FUNC) &russt_cod_population, 10, NULL},
   {"russt_normal_key", (DL_FUNC) &russt_normal_key, 7, NULL},

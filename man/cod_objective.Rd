@@ -24,7 +24,9 @@ Evaluate the complete historical objective of the supported Pacific cod case
 This evaluates the supported case only, with unit observation
   lambdas, no parameter priors, the input's normal deviation penalties and
   selection soft boundaries. Forecast-only parameters and calculations are
-  excluded. No automatic derivatives, optimizer, covariance or uncertainty
-  calculation is exposed; this fixed-parameter path must not be passed to
-  the unrelated annual or halibut analytic-gradient routines.
+  excluded. Use [cod_gradient()] and [fit_pacific_cod()] for native
+  derivatives and fitting. The objective excludes ADMB's tiny optimizer
+  boundary barrier, which contributes to its printed gradients. No covariance
+  or uncertainty calculation is exposed. Annual and halibut gradients do not
+  apply to this model.
 }

@@ -1,40 +1,26 @@
 # Annual model contract
 
-## Standalone Pacific cod checkpoint
+## Pacific cod full native fit checkpoint
 
-`read_pacific_cod()`, `cod_predict()` and `cod_objective()` now evaluate the
-original 1977–2026 Pacific cod inputs without SS3-generated states or biological
-kernels. Native Richards cohort growth, frozen-CV normal keys, selection,
-fished equilibrium, early cohorts, same-year spawning/recruitment, hybrid F and
-all used length and length-conditioned age observations are connected.
+`read_pacific_cod()`, `cod_gradient()` and `fit_pacific_cod()` now fit the original
+178 active historical entries from matched original starts, with all model,
+reverse derivatives and optimization in Rust. The main recruitment zero-sum
+constraint leaves 177 independent directions. The full historical objective
+and fixed-point derivatives are checked against the pinned SS3 executable;
+ADMB's tiny algorithmic boundary derivative is identified separately.
 
-The guarded historical objective includes all applicable likelihood components,
-recruitment and standardized parameter-deviation penalties, initial-regime and
-selection soft-bound penalties. Its differences from high-precision SS3 totals
-are -4.37e-11 at original starts, -4.72e-12 at the full SS3 optimum and -4.09e-12
-at the conditional point. Population and observation evidence is in
-`docs/benchmarks/pacific-cod/*checks.csv` and
-`native-objective-observations.csv`. Three terminal young-age growth-table
-snapshot discrepancies are documented in the vignette and checked independently
-through printed SD / fixed CV, rather than a widened blanket tolerance.
+Native and SS3 fitted objectives differ by 2.01e-11; the largest parameter
+difference is 3.15e-6. All three native fits satisfy the input gradient criterion.
+Fresh-process medians are 46.580 s native through R versus 16.607 s SS3: the
+current Rust workflow takes 2.80 times as long. Report/forecast overhead and
+optimizer budget differences are documented, not hidden in a language claim.
 
-Run `Rscript scripts/pacific-cod-native.R [input-directory]`; only original DAT,
-CTL and starter files are required. A three-file directory without reports or
-an executable was tested. `sh scripts/pacific-cod-test.sh` regenerates executable
-comparisons; `sh scripts/pacific-cod-vignette.sh` renders the private HTML.
-
-There are 207 historical slots, including 178 active entries. **No native full
-cod fit or cod AD gradient is available yet.** Differentiate this integrated
-path, verify the zero-sum recruitment mapping and directional derivatives, then
-fit from the original starts with matched bounds/phases and convergence checks.
-Only then compare full-fit speed. Resident prediction plus objective (two
-population evaluations) currently takes a median 0.01965 s; fresh R takes 0.590 s.
-The 16.848 s SS3 full fit is a different workload, not a speed ratio.
-
-The r4ss bridge uses standalone native population coefficients for a conditional
-q/SD fit, then SS3 writes reports without refitting. It imports 67 time-series
-rows, with provenance explicitly marking the conditional scope. No direct
-native Report.sso writer, forecasts or uncertainty are implied.
+Run `Rscript scripts/fit-pacific-cod.R`, or call `fit_pacific_cod(model)` in R.
+The full-fit r4ss bridge works but still invokes SS3 to write reports; it is
+not a native Report.sso writer or native uncertainty/forecast implementation.
+The private rendered vignette is `.local/reports/pacific-cod-vignette.html`.
+See [PACIFIC-COD-FIT.md](PACIFIC-COD-FIT.md) for assumptions, equations, gradient
+checks, fit/timing evidence, reproducible commands and remaining limits.
 
 ### Earlier checkpoints
 

@@ -1,0 +1,7 @@
+property,value
+CPU,Apple M4 Max
+logical_CPUs,14
+memory_bytes,38654705664
+R,R version 4.6.1 (2026-06-24)
+Cargo,cargo 1.94.0 (85eff7c80 2026-01-15)
+timing_scope,Sequential fresh-process workflows; no Hessian; reporting and optimizer budgets differ

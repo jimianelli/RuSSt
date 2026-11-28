@@ -22,6 +22,7 @@ Read the supported Pacific cod input configuration
 This uses the configuration-specific r4ss 1.44 input adapter. It
   supports only the guarded annual 1977--2026, one-sex Richards/Pope-hybrid
   cod configuration. Growth, selection, initialization, recruitment and the
-  historical objective subsequently run in Rust. It does not fit the complete
-  parameter vector or provide AD, uncertainty or forecasts.
+  historical objective subsequently run in Rust. It does not calculate
+  uncertainty or forecasts. Use [fit_pacific_cod()] for estimation and
+  [cod_gradient()] for reverse derivatives.
 }

@@ -1,5 +1,7 @@
 # RuSSt 0.0.1
 
+* `cod_gradient()` and `fit_pacific_cod()` add integrated reverse-mode derivatives and native phased fitting of the supported Pacific cod historical model, including all 178 original active entries. Matched-start SS3 comparisons, repeated full-fit timings and a full-fit SS3-assisted r4ss bridge are reproducible; native forecasts and uncertainty remain unsupported.
+
 * Added standalone guarded Pacific cod biology, population, original-input reader and complete fixed-parameter historical objective. All used compositions and three full objective points are checked against the supplied pinned SS3 executable. Native full cod estimation and AD remain pending.
 
 * `fit_log_indices()` implements native Rust bounded quadratic fitting with normal priors and projected-gradient convergence; `fit_index_scale()` now uses the Rust optimizer. The actual halibut conditional case fits 114 Q/block parameters from original starts, with the SS3 reference convergence limitation recorded explicitly.

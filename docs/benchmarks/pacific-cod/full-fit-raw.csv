@@ -1,0 +1,7 @@
+"repetition","implementation","elapsed_seconds","fit_seconds","objective","maximum_internal_gradient","converged"
+1,"Rust through fresh R",45.944,45.404,266.520460838563,9.84797965369189e-05,TRUE
+1,"SS3 executable",16.601,NA,266.520460838583,4.62388973300183e-05,TRUE
+2,"Rust through fresh R",46.58,46.009,266.520460838563,9.84797965369189e-05,TRUE
+2,"SS3 executable",16.607,NA,266.520460838583,4.62388973300183e-05,TRUE
+3,"Rust through fresh R",46.738,46.168,266.520460838563,9.84797965369189e-05,TRUE
+3,"SS3 executable",16.773,NA,266.520460838583,4.62388973300183e-05,TRUE

@@ -1,0 +1,30 @@
+test_that('reverse cod derivatives follow independent centered feasible directions', {
+  m <- objective_input()$model
+  p <- m$start
+  g <- cod_gradient(m, p)
+  expect_equal(g$value, cod_objective(m, p)$value, tolerance = 1e-11)
+  expect_equal(sum(g$gradient[59:108]), 0, tolerance = 1e-10)
+  for (j in c(2,4,20,25,26,27,28,31,45,59,110,145,170)) {
+    d <- numeric(207); d[j] <- 1
+    if (j %in% 59:108) d[59:108] <- d[59:108] - mean(d[59:108])
+    h <- 3e-7 * (1 + abs(p[j]))
+    centered <- (cod_objective(m,p+h*d)$value-cod_objective(m,p-h*d)$value)/(2*h)
+    expected <- sum(g$unconstrained_gradient*d)
+    expect_lt(abs(centered-expected)/(1+abs(expected)), 3e-5)
+  }
+})
+
+test_that('native cod fitting recovers an independently calculated conditional q', {
+  m <- objective_input()$model
+  m$phase[] <- -1L; m$phase[27] <- 1L
+  m$lower[27] <- -5; m$upper[27] <- 5
+  pop <- cod_predict(m)
+  coefficient <- sum(pop$numbers[1,]*exp(-pop$total_mortality[1,]/2)*
+                       pop$biology$age_selection[,2,1])+1e-6
+  expected <- log(500/coefficient)
+  fit <- fit_pacific_cod(m,max_iterations=30,tolerance=1e-5)
+  expect_equal(fit$converged, TRUE)
+  expect_equal(fit$parameters[27],expected,tolerance=1e-6)
+  expect_equal(fit$value,cod_objective(m,fit$parameters)$value,tolerance=1e-11)
+  expect_equal(fit$parameters[-27],m$start[-27])
+})

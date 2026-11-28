@@ -6,6 +6,7 @@ if ! command -v cargo >/dev/null 2>&1; then
     if [ -x "$candidate" ]; then PATH="$(dirname "$candidate"):$PATH"; export PATH; break; fi
   done
 fi
+python3 scripts/generate-cod-ad.py --check
 mkdir -p .local/library
 cargo test --manifest-path src/rust/Cargo.toml --offline --locked
 R CMD INSTALL --preclean --library=.local/library .

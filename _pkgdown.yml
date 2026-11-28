@@ -5,6 +5,8 @@ reference:
   - read_halibut
   - halibut_gradient
   - halibut_objective
+  - fit_pacific_cod
+  - cod_gradient
   - read_pacific_cod
   - cod_predict
   - cod_objective
