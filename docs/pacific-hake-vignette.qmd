@@ -1,6 +1,7 @@
 ---
 title: "Pacific hake in RuSSt"
 subtitle: "The public 2025 Stock Synthesis base case, 1966–2024"
+lightbox: true
 format:
   html:
     toc: true
@@ -9,6 +10,12 @@ format:
 execute:
   message: false
 ---
+
+```{=html}
+<nav aria-label="Project navigation">
+  <a class="btn btn-primary" href="https://jimianelli.github.io/fisheries-rust/">← Fisheries Rust</a>
+</nav>
+```
 
 ```{r}
 #| include: false

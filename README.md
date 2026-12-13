@@ -1,5 +1,9 @@
 # RuSSt
 
+<nav aria-label="Project navigation" style="position: sticky; top: .35rem; z-index: 10; width: fit-content; margin: 0 0 1rem auto;">
+  <a href="https://jimianelli.github.io/fisheries-rust/" style="display: inline-block; padding: .55rem .9rem; background: #153c50; color: white; border-radius: .4rem; font-weight: 600;">← Fisheries Rust</a>
+</nav>
+
 RuSSt is an experimental R package that brings Stock Synthesis (SS3) model
 calculations and fitting into a native Rust core. It lets you run supported
 historical stock assessments from R and check their predictions, likelihoods,
